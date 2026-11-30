@@ -145,6 +145,15 @@ export const MELODIES: Melody[] = [
   { id: 'car_service', name: 'Автосервис', category: 'car', voice: 'f', file: require('../assets/sounds/car_service.mp3') },
   { id: 'car_time_to_pay', name: 'Пора заплатить', category: 'car', voice: 'f', file: require('../assets/sounds/car_time_to_pay.mp3') },
 
+  // Путешествия
+  { id: 'travel_plane', name: 'Самолёт', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_plane.mp3') },
+  { id: 'travel_pack_suitcase', name: 'Собрать чемодан', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_pack_suitcase.mp3') },
+  { id: 'travel_grab_suitcase', name: 'Хватай чемодан', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_grab_suitcase.mp3') },
+  { id: 'travel_beach', name: 'Пляж', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_beach.mp3') },
+  { id: 'travel_sights', name: 'Достопримечательности', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_sights.mp3') },
+  { id: 'travel_train', name: 'Поезд', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_train.mp3') },
+  { id: 'travel_time_to_go_home', name: 'Пора домой', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_time_to_go_home.mp3') },
+
   // Ребёнок
   { id: 'baby_club', name: 'Кружок', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_club.mp3') },
   { id: 'baby_vitamins', name: 'Витамины', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_vitamins.mp3') },
