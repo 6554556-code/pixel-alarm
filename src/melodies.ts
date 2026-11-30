@@ -138,6 +138,13 @@ export const MELODIES: Melody[] = [
   { id: 'study_online_lesson', name: 'Онлайн урок', category: 'study', voice: 'f', file: require('../assets/sounds/study_online_lesson.mp3') },
   { id: 'study_english', name: 'Английский', category: 'study', voice: 'f', file: require('../assets/sounds/study_english.mp3') },
 
+  // Машина
+  { id: 'car_tire_fitting', name: 'Шиномонтаж', category: 'car', voice: 'f', file: require('../assets/sounds/car_tire_fitting.mp3') },
+  { id: 'car_parking', name: 'Парковка', category: 'car', voice: 'f', file: require('../assets/sounds/car_parking.mp3') },
+  { id: 'car_wash', name: 'Автомойка', category: 'car', voice: 'f', file: require('../assets/sounds/car_wash.mp3') },
+  { id: 'car_service', name: 'Автосервис', category: 'car', voice: 'f', file: require('../assets/sounds/car_service.mp3') },
+  { id: 'car_time_to_pay', name: 'Пора заплатить', category: 'car', voice: 'f', file: require('../assets/sounds/car_time_to_pay.mp3') },
+
   // Ребёнок
   { id: 'baby_club', name: 'Кружок', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_club.mp3') },
   { id: 'baby_vitamins', name: 'Витамины', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_vitamins.mp3') },
