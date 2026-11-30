@@ -132,6 +132,12 @@ export const MELODIES: Melody[] = [
   { id: 'home_bed_linen', name: 'Постельное бельё', category: 'home', voice: 'f', file: require('../assets/sounds/home_bed_linen.mp3') },
   { id: 'home_change_bedding', name: 'Сменить постельное', category: 'home', voice: 'f', file: require('../assets/sounds/home_change_bedding.mp3') },
 
+  // Учёба
+  { id: 'study_open_textbook', name: 'Раскрывай учебник', category: 'study', voice: 'f', file: require('../assets/sounds/study_open_textbook.mp3') },
+  { id: 'study_homework', name: 'Домашка', category: 'study', voice: 'f', file: require('../assets/sounds/study_homework.mp3') },
+  { id: 'study_online_lesson', name: 'Онлайн урок', category: 'study', voice: 'f', file: require('../assets/sounds/study_online_lesson.mp3') },
+  { id: 'study_english', name: 'Английский', category: 'study', voice: 'f', file: require('../assets/sounds/study_english.mp3') },
+
   // Ребёнок
   { id: 'baby_club', name: 'Кружок', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_club.mp3') },
   { id: 'baby_vitamins', name: 'Витамины', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_vitamins.mp3') },
