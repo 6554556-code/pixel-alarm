@@ -76,6 +76,8 @@ export const MELODIES: Melody[] = [
   { id: 'fun_party_time', name: 'Пора тусить', category: 'fun', voice: 'f', file: require('../assets/sounds/fun_party_time.mp3') },
   { id: 'fun_time_to_go_out', name: 'Пора выходить', category: 'fun', voice: 'f', file: require('../assets/sounds/fun_time_to_go_out.mp3') },
   { id: 'fun_dancefloor_queen', name: 'Королева танцпола', category: 'fun', voice: 'f', file: require('../assets/sounds/fun_dancefloor_queen.mp3') },
+  { id: 'fun_birthday', name: 'День рождения', category: 'fun', voice: 'f', file: require('../assets/sounds/fun_birthday.mp3') },
+  { id: 'fun_corporate_party', name: 'Корпоратив', category: 'fun', voice: 'f', file: require('../assets/sounds/fun_corporate_party.mp3') },
   { id: 'work_joystick', name: 'Джойстик', category: 'work', voice: 'f', file: require('../assets/sounds/work_joystick.mp3') },
   { id: 'work_computer', name: 'Компьютер', category: 'work', voice: 'f', file: require('../assets/sounds/work_computer.mp3') },
   { id: 'meetings_girls_waiting', name: 'Девочки уже ждут', category: 'meetings', voice: 'f', file: require('../assets/sounds/meetings_girls_waiting.mp3') },
