@@ -137,6 +137,9 @@ export const MELODIES: Melody[] = [
   { id: 'study_homework', name: 'Домашка', category: 'study', voice: 'f', file: require('../assets/sounds/study_homework.mp3') },
   { id: 'study_online_lesson', name: 'Онлайн урок', category: 'study', voice: 'f', file: require('../assets/sounds/study_online_lesson.mp3') },
   { id: 'study_english', name: 'Английский', category: 'study', voice: 'f', file: require('../assets/sounds/study_english.mp3') },
+  { id: 'study_diploma', name: 'Диплом', category: 'study', voice: 'f', file: require('../assets/sounds/study_diploma.mp3') },
+  { id: 'study_french', name: 'По-французски', category: 'study', voice: 'f', file: require('../assets/sounds/study_french.mp3') },
+  { id: 'study_prepare_exam', name: 'Готовиться к экзамену', category: 'study', voice: 'f', file: require('../assets/sounds/study_prepare_exam.mp3') },
 
   // Машина
   { id: 'car_tire_fitting', name: 'Шиномонтаж', category: 'car', voice: 'f', file: require('../assets/sounds/car_tire_fitting.mp3') },
