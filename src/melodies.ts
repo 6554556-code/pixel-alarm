@@ -58,7 +58,7 @@ export const MELODIES: Melody[] = [
 
   // Сон
   { id: 'wakeup_coffee', name: 'Кофе', category: 'sleep', sub: 'wakeup', voice: 'f', file: require('../assets/sounds/sleep_wakeup_coffee.mp3') },
-  { id: 'wakeup_little_rascal', name: 'Просыпайся, маленький паршивец', category: 'sleep', sub: 'wakeup', voice: 'm', file: require('../assets/sounds/sleep_wakeup_little_rascal.mp3') },
+  { id: 'wakeup_little_rascal_m', name: 'Просыпайся, маленький паршивец', category: 'sleep', sub: 'wakeup', voice: 'm', file: require('../assets/sounds/sleep_wakeup_little_rascal_m.mp3') },
   { id: 'sleep_lie_down', name: 'Ложись спать', category: 'sleep', voice: 'f', file: require('../assets/sounds/sleep_lie_down.mp3') },
   { id: 'sleep_too_good', name: 'Ты слишком хороша', category: 'sleep', voice: 'f', file: require('../assets/sounds/sleep_too_good.mp3') },
   { id: 'sleep_touching_phone', name: 'Трогаешь телефон', category: 'sleep', voice: 'f', file: require('../assets/sounds/sleep_touching_phone.mp3') },
