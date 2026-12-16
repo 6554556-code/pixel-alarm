@@ -255,7 +255,14 @@ export const MELODIES: Melody[] = [
   { id: 'car_time_to_pay', name: 'Пора заплатить', category: 'car', voice: 'f', file: require('../assets/sounds/car_time_to_pay.mp3') },
 
   // Путешествия
-  { id: 'travel_plane', name: 'Самолёт', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_plane.mp3') },
+  { id: 'travel_to_airport_m', name: 'В аэропорт', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_to_airport_m.mp3') },
+  { id: 'travel_buy_tickets_m', name: 'Покупай билеты', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_buy_tickets_m.mp3') },
+  { id: 'travel_suitcase_m', name: 'Чемодан', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_suitcase_m.mp3') },
+  { id: 'travel_train_m', name: 'Поезд', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_train_m.mp3') },
+  { id: 'travel_excursion_m', name: 'Экскурсия', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_excursion_m.mp3') },
+  { id: 'travel_to_beach_m', name: 'На пляж', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_to_beach_m.mp3') },
+  { id: 'travel_sunbathing_m', name: 'Солнечные ванны', category: 'travel', voice: 'm', file: require('../assets/sounds/travel_sunbathing_m.mp3') },
+  { id: 'travel_plane', name: 'Самолёт', category: 'travel', voice: 'f',file: require('../assets/sounds/travel_plane.mp3') },
   { id: 'travel_pack_suitcase', name: 'Собрать чемодан', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_pack_suitcase.mp3') },
   { id: 'travel_grab_suitcase', name: 'Хватай чемодан', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_grab_suitcase.mp3') },
   { id: 'travel_beach', name: 'Пляж', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_beach.mp3') },
