@@ -61,8 +61,12 @@ export async function pushHomeWidget(opts: {
     alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3]),
     colorText: c.text,
     colorDim: c.textMuted,
+    // карточку красим сплошным: полупрозрачный rgba() из темы виджет не разберёт
     colorCard: c.surface,
     colorBg: c.background,
+    // в пиксельной теме углы почти прямые, в остальных — мягкая «пилюля»
+    radius: theme.pixel ? 4 : 18,
+    pixel: theme.pixel,
   };
 
   // Первый кадр — прямо сейчас, дальше по минуте вперёд.
