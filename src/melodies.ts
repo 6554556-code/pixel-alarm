@@ -63,6 +63,8 @@ export const MELODIES: Melody[] = [
   { id: 'chase', name: 'Погоня', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_chase.mp3') },
   { id: 'pixel_rascal', name: 'Пиксельный паршивец', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_pixel_rascal.mp3') },
   { id: 'heartbeat', name: 'Пиксельное сердце', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_heartbeat.mp3') },
+  { id: 'birch', name: 'Во поле берёза стояла', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_birch.mp3') },
+  { id: 'frere_jacques', name: 'Братец Яков', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_frere_jacques.mp3') },
 
   // Сон
   { id: 'wakeup_coffee', name: 'Кофе', category: 'sleep', sub: 'wakeup', voice: 'f', file: require('../assets/sounds/sleep_wakeup_coffee.mp3') },
