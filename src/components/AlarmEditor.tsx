@@ -66,12 +66,13 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
   const f = (size: number) => fontOf(th, size); // пиксельный шрифт нужного размера (в классике — ничего)
   // Фильтр на странице мелодий: null = все разделы
   const [filter, setFilter] = useState<CategoryId | null>(null);
-  // Переключатель М / Ж / Общие (общие видны всегда); последний выбор запоминаем
-  const [voice, setVoice] = useState<Voice>('any');
+  // Переключатель М / Ж (записи с voice: 'any' видны в обоих); последний выбор запоминаем
+  const [voice, setVoice] = useState<Voice>('m');
   useEffect(() => {
     AsyncStorage.getItem('melodyVoice:v1')
       .then((v) => {
-        if (v === 'm' || v === 'f' || v === 'any') setVoice(v);
+        // 'any' больше не выбирается в переключателе: у старых установок оставляем М
+        if (v === 'm' || v === 'f') setVoice(v);
       })
       .catch(() => {});
   }, []);
@@ -403,13 +404,12 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
               <View style={{ width: 48 }} />
             </View>
 
-            {/* М · Ж · Общие */}
+            {/* М · Ж */}
             <View style={styles.voiceBar}>
               <SegmentedSwitch
                 options={[
                   { value: 'm', label: 'М' },
                   { value: 'f', label: 'Ж' },
-                  { value: 'any', label: 'Общие' },
                 ]}
                 value={voice}
                 textStyle={f(10.7)}

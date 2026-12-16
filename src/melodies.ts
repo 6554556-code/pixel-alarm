@@ -38,7 +38,8 @@ export const SUBCATEGORIES: Partial<Record<CategoryId, { id: string; name: strin
   home: [{ id: 'laundry', name: 'Стирка' }],
 };
 
-// Кому адресована запись: м — мужчине, ж — женщине, any — общая (мелодии, звуки без обращения)
+// Кому адресована запись: м — мужчине, ж — женщине, any — общая (мелодии, звуки без обращения).
+// В переключателе только М и Ж; записи с 'any' показываются в обоих.
 export type Voice = 'm' | 'f' | 'any';
 
 export type Melody = {
@@ -256,13 +257,13 @@ export const MELODIES: Melody[] = [
   { id: 'tv_men_waiting', name: 'Тебя ждут несколько мужчин', category: 'tv', voice: 'f',file: require('../assets/sounds/tv_men_waiting.mp3') },
 ];
 
-// Подходит ли запись под переключатель М/Ж/Общие: общие видны везде
+// Подходит ли запись под переключатель М/Ж: записи с voice: 'any' видны в обоих
 export function fitsVoice(m: Melody, voice: Voice) {
   return m.voice === 'any' || m.voice === voice;
 }
 
-// Мелодии раздела по алфавиту (с учётом переключателя М/Ж/Общие)
-export function melodiesIn(category: CategoryId, voice: Voice = 'any') {
+// Мелодии раздела по алфавиту (с учётом переключателя М/Ж)
+export function melodiesIn(category: CategoryId, voice: Voice = 'm') {
   return MELODIES.filter((m) => m.category === category && fitsVoice(m, voice)).sort((a, b) =>
     a.name.localeCompare(b.name, 'ru'),
   );
