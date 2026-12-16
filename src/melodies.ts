@@ -87,7 +87,7 @@ export const MELODIES: Melody[] = [
   { id: 'love_call', name: 'Позвони', category: 'love', voice: 'f', file: require('../assets/sounds/love_call.mp3') },
   { id: 'love_birthday', name: 'День рождения', category: 'love', voice: 'f', file: require('../assets/sounds/love_birthday.mp3') },
   { id: 'love_date_m', name: 'Свидание', category: 'love', voice: 'm', file: require('../assets/sounds/love_date_m.mp3') },
-  { id: 'love_date_2_m', name: 'Свидание 2', category: 'love', voice: 'm', file: require('../assets/sounds/love_date_2_m.mp3') },
+  { id: 'love_romantic_dinner_m', name: 'Романтический ужин', category: 'love', voice: 'm', file: require('../assets/sounds/love_romantic_dinner_m.mp3') },
   { id: 'love_time_together_m', name: 'Время вместе', category: 'love', voice: 'm', file: require('../assets/sounds/love_time_together_m.mp3') },
   { id: 'love_all_for_her_m', name: 'Всё для неё', category: 'love', voice: 'm', file: require('../assets/sounds/love_all_for_her_m.mp3') },
   { id: 'love_call_m', name: 'Позвони', category: 'love', voice: 'm', file: require('../assets/sounds/love_call_m.mp3') },
