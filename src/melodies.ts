@@ -227,7 +227,11 @@ export const MELODIES: Melody[] = [
   { id: 'home_clean_den_m', name: 'Чистая берлога', category: 'home', voice: 'm', file: require('../assets/sounds/home_clean_den_m.mp3') },
 
   // Учёба
-  { id: 'study_open_textbook', name: 'Раскрывай учебник', category: 'study', voice: 'f', file: require('../assets/sounds/study_open_textbook.mp3') },
+  { id: 'study_textbook_m', name: 'Учебник', category: 'study', voice: 'm', file: require('../assets/sounds/study_textbook_m.mp3') },
+  { id: 'study_homework_m', name: 'Домашка', category: 'study', voice: 'm', file: require('../assets/sounds/study_homework_m.mp3') },
+  { id: 'study_exam_m', name: 'Экзамен', category: 'study', voice: 'm', file: require('../assets/sounds/study_exam_m.mp3') },
+  { id: 'study_english_m', name: 'Английский', category: 'study', voice: 'm', file: require('../assets/sounds/study_english_m.mp3') },
+  { id: 'study_open_textbook', name: 'Раскрывай учебник', category: 'study', voice: 'f',file: require('../assets/sounds/study_open_textbook.mp3') },
   { id: 'study_homework', name: 'Домашка', category: 'study', voice: 'f', file: require('../assets/sounds/study_homework.mp3') },
   { id: 'study_online_lesson', name: 'Онлайн урок', category: 'study', voice: 'f', file: require('../assets/sounds/study_online_lesson.mp3') },
   { id: 'study_english', name: 'Английский', category: 'study', voice: 'f', file: require('../assets/sounds/study_english.mp3') },
