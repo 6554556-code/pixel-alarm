@@ -240,7 +240,15 @@ export const MELODIES: Melody[] = [
   { id: 'study_prepare_exam', name: 'Готовиться к экзамену', category: 'study', voice: 'f', file: require('../assets/sounds/study_prepare_exam.mp3') },
 
   // Машина
-  { id: 'car_tire_fitting', name: 'Шиномонтаж', category: 'car', voice: 'f', file: require('../assets/sounds/car_tire_fitting.mp3') },
+  { id: 'car_refuel_m', name: 'Заправься', category: 'car', voice: 'm', file: require('../assets/sounds/car_refuel_m.mp3') },
+  { id: 'car_full_tank_m', name: 'Полный бак', category: 'car', voice: 'm', file: require('../assets/sounds/car_full_tank_m.mp3') },
+  { id: 'car_change_tires_m', name: 'Смени резину', category: 'car', voice: 'm', file: require('../assets/sounds/car_change_tires_m.mp3') },
+  { id: 'car_pay_parking_m', name: 'Оплати парковку', category: 'car', voice: 'm', file: require('../assets/sounds/car_pay_parking_m.mp3') },
+  { id: 'car_parking_expiring_m', name: 'Парковка заканчивается', category: 'car', voice: 'm', file: require('../assets/sounds/car_parking_expiring_m.mp3') },
+  { id: 'car_service_m', name: 'Автосервис', category: 'car', voice: 'm', file: require('../assets/sounds/car_service_m.mp3') },
+  { id: 'car_wash_m', name: 'Автомойка', category: 'car', voice: 'm', file: require('../assets/sounds/car_wash_m.mp3') },
+  { id: 'car_iron_horse_m', name: 'Железный конь', category: 'car', voice: 'm', file: require('../assets/sounds/car_iron_horse_m.mp3') },
+  { id: 'car_tire_fitting', name: 'Шиномонтаж', category: 'car', voice: 'f',file: require('../assets/sounds/car_tire_fitting.mp3') },
   { id: 'car_parking', name: 'Парковка', category: 'car', voice: 'f', file: require('../assets/sounds/car_parking.mp3') },
   { id: 'car_wash', name: 'Автомойка', category: 'car', voice: 'f', file: require('../assets/sounds/car_wash.mp3') },
   { id: 'car_service', name: 'Автосервис', category: 'car', voice: 'f', file: require('../assets/sounds/car_service.mp3') },
