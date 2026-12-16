@@ -140,7 +140,15 @@ export const MELODIES: Melody[] = [
   { id: 'sport_dumbbells', name: 'Гантели', category: 'sport', voice: 'f', file: require('../assets/sounds/sport_dumbbells.mp3') },
   { id: 'sport_yoga', name: 'Йога', category: 'sport', voice: 'f', file: require('../assets/sounds/sport_yoga.mp3') },
   { id: 'sport_treadmill_20', name: '20 минут на дорожке', category: 'sport', voice: 'f', file: require('../assets/sounds/sport_treadmill_20.mp3') },
-  { id: 'sport_get_sweaty', name: 'Ты будешь мокрой', category: 'sport', voice: 'f', file: require('../assets/sounds/sport_get_sweaty.mp3') },
+  { id: 'sport_gym_m', name: 'Тренажёрный зал', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_gym_m.mp3') },
+  { id: 'sport_football_m', name: 'Футбол', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_football_m.mp3') },
+  { id: 'sport_swimming_m', name: 'Плавание', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_swimming_m.mp3') },
+  { id: 'sport_pushups_m', name: 'Отжимания', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_pushups_m.mp3') },
+  { id: 'sport_10_min_warmup_m', name: '10 минут зарядки', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_10_min_warmup_m.mp3') },
+  { id: 'sport_running_m', name: 'Бег', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_running_m.mp3') },
+  { id: 'sport_pump_muscles_m', name: 'Качаем мускулы', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_pump_muscles_m.mp3') },
+  { id: 'sport_march_to_training_m', name: 'Марш на тренировку', category: 'sport', voice: 'm', file: require('../assets/sounds/sport_march_to_training_m.mp3') },
+  { id: 'sport_get_sweaty', name: 'Ты будешь мокрой', category: 'sport', voice: 'f',file: require('../assets/sounds/sport_get_sweaty.mp3') },
 
   // Еда
   { id: 'oven_hot_thing_ready', name: 'Твоя горячая штучка готова', category: 'food', sub: 'oven', voice: 'f', file: require('../assets/sounds/food_oven_hot_thing_ready.mp3') },
