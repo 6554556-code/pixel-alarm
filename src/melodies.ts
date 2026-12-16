@@ -176,6 +176,14 @@ export const MELODIES: Melody[] = [
   { id: 'home_laundry_ironing', name: 'Погладить бельё', category: 'home', sub: 'laundry', voice: 'f', file: require('../assets/sounds/home_laundry_ironing.mp3') },
   { id: 'home_bed_linen', name: 'Постельное бельё', category: 'home', voice: 'f', file: require('../assets/sounds/home_bed_linen.mp3') },
   { id: 'home_change_bedding', name: 'Сменить постельное', category: 'home', voice: 'f', file: require('../assets/sounds/home_change_bedding.mp3') },
+  { id: 'home_laundry_washing_machine_m', name: 'Стиральная машина', category: 'home', sub: 'laundry', voice: 'm', file: require('../assets/sounds/home_laundry_washing_machine_m.mp3') },
+  { id: 'home_laundry_grab_iron_m', name: 'Хватай утюг', category: 'home', sub: 'laundry', voice: 'm', file: require('../assets/sounds/home_laundry_grab_iron_m.mp3') },
+  { id: 'home_trash_m', name: 'Мусор', category: 'home', voice: 'm', file: require('../assets/sounds/home_trash_m.mp3') },
+  { id: 'home_need_cleaning_m', name: 'Нужно прибраться', category: 'home', voice: 'm', file: require('../assets/sounds/home_need_cleaning_m.mp3') },
+  { id: 'home_vacuum_m', name: 'Пылесос', category: 'home', voice: 'm', file: require('../assets/sounds/home_vacuum_m.mp3') },
+  { id: 'home_wash_dishes_m', name: 'Помыть посуду', category: 'home', voice: 'm', file: require('../assets/sounds/home_wash_dishes_m.mp3') },
+  { id: 'home_change_linen_m', name: 'Смени бельё', category: 'home', voice: 'm', file: require('../assets/sounds/home_change_linen_m.mp3') },
+  { id: 'home_clean_den_m', name: 'Чистая берлога', category: 'home', voice: 'm', file: require('../assets/sounds/home_clean_den_m.mp3') },
 
   // Учёба
   { id: 'study_open_textbook', name: 'Раскрывай учебник', category: 'study', voice: 'f', file: require('../assets/sounds/study_open_textbook.mp3') },
