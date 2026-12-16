@@ -55,10 +55,11 @@
             {
               "name": "HomeWidget",
               "displayName": "Pixel Alarm",
-              "description": "Часы, дата, погода и ближайшие будильники",
+              "description": "Город, часы, погода и ближайшие будильники",
               "ios": {
                 "supportedFamilies": [
-                  "systemMedium"
+                  "systemSmall",
+                  "systemLarge"
                 ],
                 "initialLayout": "src/widgets/HomeWidget.tsx"
               }

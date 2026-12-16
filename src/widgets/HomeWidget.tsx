@@ -1,9 +1,9 @@
-// Виджет на домашний экран: город, часы, дата, погода и ближайшие будильники.
+// Квадратный виджет: один город. Живёт в двух размерах — 2×2 и 4×4.
 //
 // Важно: тело виджета выполняется в отдельной песочнице, отрезанной от
 // приложения. Внутри функции нельзя пользоваться хуками, состоянием,
-// асинхронностью и значениями из модуля — только тем, что пришло в пропсах.
-// Поэтому цвета, скругления и готовые строки приходят снаружи, из pushWidget.ts.
+// асинхронностью и значениями из модуля — только тем, что пришло в пропсах
+// и в окружении. Поэтому цвета и готовые строки приходят из pushWidget.ts.
 import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
@@ -13,7 +13,7 @@ import {
   padding,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
-import { createWidget } from 'expo-widgets';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type AlarmChip = {
   time: string; // «16:48»
@@ -32,10 +32,10 @@ export type HomeWidgetProps = {
   colorCard: string;
   colorBg: string;
   radius: number; // скругление карточки: у пиксельной темы почти нет
-  pixel: boolean; // пиксельная тема: буквы крупнее и разрежены
+  pixel: boolean; // пиксельная тема: шрифт шире, поэтому кегли мельче
 };
 
-const HomeWidget = (props: HomeWidgetProps) => {
+const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
   'widget';
 
   // Всё, что нужно для отрисовки, объявляем здесь же: песочница не видит модуль.
@@ -50,61 +50,82 @@ const HomeWidget = (props: HomeWidgetProps) => {
   const time = pad(d.getHours()) + ':' + pad(d.getMinutes());
   const dateLine = DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 
-  // В пиксельной теме шрифт шире, поэтому время набираем мельче
-  const timeSize = props.pixel ? 36 : 46;
-  const tempSize = props.pixel ? 22 : 28;
+  const small = environment.widgetFamily === 'systemSmall';
+  const k = props.pixel ? 0.8 : 1; // пиксельный шрифт шире, ужимаем
+  const sz = {
+    city: (small ? 11 : 15) * k,
+    time: (small ? 34 : 58) * k,
+    date: (small ? 11 : 18) * k,
+    temp: (small ? 17 : 34) * k,
+    label: (small ? 10 : 14) * k,
+    chip: (small ? 12 : 17) * k,
+  };
+
+  // На 2×2 места мало: показываем один ближайший будильник, на 4×4 — все три.
+  const chips = small ? props.alarms.slice(0, 1) : props.alarms;
 
   return (
     <VStack
-      spacing={8}
+      spacing={small ? 2 : 8}
       modifiers={[
         containerBackground(props.colorBg, 'widget'),
-        padding({ all: 14 }),
+        padding({ all: small ? 12 : 18 }),
       ]}
     >
       {/* город */}
       <HStack spacing={4}>
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(props.colorDim)]}>
+        <Text modifiers={[font({ size: sz.city, weight: 'semibold' }), foregroundStyle(props.colorDim)]}>
           {props.cityName}
         </Text>
         <Spacer />
       </HStack>
 
-      {/* часы слева, погода справа */}
-      <HStack spacing={12}>
+      {small ? (
+        // 2×2: всё столбиком
         <VStack spacing={2}>
-          <Text modifiers={[font({ size: timeSize }), foregroundStyle(props.colorText)]}>
-            {time}
-          </Text>
-          <Text modifiers={[font({ size: 14 }), foregroundStyle(props.colorDim)]}>
-            {dateLine}
-          </Text>
+          <HStack spacing={0}>
+            <Text modifiers={[font({ size: sz.time }), foregroundStyle(props.colorText)]}>{time}</Text>
+            <Spacer />
+          </HStack>
+          <HStack spacing={0}>
+            <Text modifiers={[font({ size: sz.date }), foregroundStyle(props.colorDim)]}>{dateLine}</Text>
+            <Spacer />
+          </HStack>
+          <HStack spacing={5}>
+            <Text modifiers={[font({ size: sz.temp }), foregroundStyle(props.colorText)]}>{props.temp}</Text>
+            <Text modifiers={[font({ size: sz.label }), foregroundStyle(props.colorDim)]}>{props.weatherLabel}</Text>
+            <Spacer />
+          </HStack>
         </VStack>
-        <Spacer />
-        <VStack spacing={2}>
-          <Text modifiers={[font({ size: tempSize }), foregroundStyle(props.colorText)]}>
-            {props.temp}
-          </Text>
-          <Text modifiers={[font({ size: 12 }), foregroundStyle(props.colorDim)]}>
-            {props.weatherLabel}
-          </Text>
-        </VStack>
-      </HStack>
+      ) : (
+        // 4×4: часы слева, погода справа
+        <HStack spacing={12}>
+          <VStack spacing={2}>
+            <Text modifiers={[font({ size: sz.time }), foregroundStyle(props.colorText)]}>{time}</Text>
+            <Text modifiers={[font({ size: sz.date }), foregroundStyle(props.colorDim)]}>{dateLine}</Text>
+          </VStack>
+          <Spacer />
+          <VStack spacing={2}>
+            <Text modifiers={[font({ size: sz.temp }), foregroundStyle(props.colorText)]}>{props.temp}</Text>
+            <Text modifiers={[font({ size: sz.label }), foregroundStyle(props.colorDim)]}>{props.weatherLabel}</Text>
+          </VStack>
+        </HStack>
+      )}
 
       <Spacer />
 
       {/* карточка с ближайшими будильниками */}
       <HStack
-        spacing={14}
+        spacing={small ? 6 : 14}
         modifiers={[
-          padding({ vertical: 8, horizontal: 14 }),
+          padding({ vertical: small ? 6 : 10, horizontal: small ? 10 : 16 }),
           background(props.colorCard, shapes.roundedRectangle({ cornerRadius: props.radius })),
         ]}
       >
-        {props.alarms.map((a, i) => (
+        {chips.map((a, i) => (
           <HStack key={String(i)} spacing={5}>
-            <Text modifiers={[font({ size: 12 }), foregroundStyle(a.color)]}>⏰</Text>
-            <Text modifiers={[font({ size: 15 }), foregroundStyle(props.colorText)]}>{a.time}</Text>
+            <Text modifiers={[font({ size: sz.chip * 0.85 }), foregroundStyle(a.color)]}>⏰</Text>
+            <Text modifiers={[font({ size: sz.chip }), foregroundStyle(props.colorText)]}>{a.time}</Text>
           </HStack>
         ))}
         <Spacer />
