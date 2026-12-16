@@ -252,7 +252,6 @@ export const MELODIES: Melody[] = [
   { id: 'tv_horror_m', name: 'Ужастик', category: 'tv', voice: 'm', file: require('../assets/sounds/tv_horror_m.mp3') },
   { id: 'tv_action_m', name: 'Боевик', category: 'tv', voice: 'm', file: require('../assets/sounds/tv_action_m.mp3') },
   { id: 'tv_series_m', name: 'Сериал', category: 'tv', voice: 'm', file: require('../assets/sounds/tv_series_m.mp3') },
-  { id: 'tv_90s_movie_m', name: 'Фильм 90-х', category: 'tv', voice: 'm', file: require('../assets/sounds/tv_90s_movie_m.mp3') },
   { id: 'tv_favorite_show_m', name: 'Любимое шоу', category: 'tv', voice: 'm', file: require('../assets/sounds/tv_favorite_show_m.mp3') },
   { id: 'tv_men_waiting', name: 'Тебя ждут несколько мужчин', category: 'tv', voice: 'f',file: require('../assets/sounds/tv_men_waiting.mp3') },
 ];
