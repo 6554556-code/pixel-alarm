@@ -16,7 +16,7 @@ import { Alarm, useAlarms } from './src/alarms';
 import { AlarmEditor } from './src/components/AlarmEditor';
 import { SettingsModal } from './src/components/SettingsModal';
 import { SettingsProvider } from './src/settings';
-import { pushHomeWidget } from './src/widgets/pushWidget';
+import { pushCitiesWidget, pushHomeWidget } from './src/widgets/pushWidget';
 
 // Текущее время, обновляется раз в секунду
 function useNow() {
@@ -78,7 +78,8 @@ function MainScreen() {
   const widgetCity = cities[0];
   useEffect(() => {
     pushHomeWidget({ city: widgetCity, alarms, theme: th }).catch(() => {});
-  }, [widgetCity?.id, alarms, th.id]);
+    pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
+  }, [cities, alarms, th.id]);
 
   // Экран будильника: editing = null → новый, иначе редактируем этот
   const [editorOpen, setEditorOpen] = useState(false);

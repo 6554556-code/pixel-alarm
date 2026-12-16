@@ -55,12 +55,24 @@
             {
               "name": "HomeWidget",
               "displayName": "Pixel Alarm",
-              "description": "Часы, дата, погода и ближайшие будильники",
+              "description": "Город, часы, погода и ближайшие будильники",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemLarge"
+                ],
+                "initialLayout": "src/widgets/HomeWidget.tsx"
+              }
+            },
+            {
+              "name": "CitiesWidget",
+              "displayName": "Три города",
+              "description": "Часы, погода и будильники по трём городам",
               "ios": {
                 "supportedFamilies": [
                   "systemMedium"
                 ],
-                "initialLayout": "src/widgets/HomeWidget.tsx"
+                "initialLayout": "src/widgets/CitiesWidget.tsx"
               }
             }
           ]
