@@ -63,6 +63,17 @@
                 ],
                 "initialLayout": "src/widgets/HomeWidget.tsx"
               }
+            },
+            {
+              "name": "CitiesWidget",
+              "displayName": "Три города",
+              "description": "Часы, погода и будильники по трём городам",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
+                "initialLayout": "src/widgets/CitiesWidget.tsx"
+              }
             }
           ]
         }
