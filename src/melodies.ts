@@ -62,6 +62,7 @@ export const MELODIES: Melody[] = [
   { id: 'dog_waltz', name: 'Собачий вальс', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_dog_waltz.mp3') },
   { id: 'chase', name: 'Погоня', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_chase.mp3') },
   { id: 'pixel_rascal', name: 'Пиксельный паршивец', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_pixel_rascal.mp3') },
+  { id: 'heartbeat', name: 'Пиксельное сердце', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_heartbeat.mp3') },
 
   // Сон
   { id: 'wakeup_coffee', name: 'Кофе', category: 'sleep', sub: 'wakeup', voice: 'f', file: require('../assets/sounds/sleep_wakeup_coffee.mp3') },
