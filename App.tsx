@@ -16,6 +16,7 @@ import { Alarm, useAlarms } from './src/alarms';
 import { AlarmEditor } from './src/components/AlarmEditor';
 import { SettingsModal } from './src/components/SettingsModal';
 import { SettingsProvider } from './src/settings';
+import { pushHomeWidget } from './src/widgets/pushWidget';
 
 // Текущее время, обновляется раз в секунду
 function useNow() {
@@ -71,6 +72,13 @@ function MainScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cityToRemove, setCityToRemove] = useState<City | null>(null);
   const { alarms, addAlarm, updateAlarm, toggleAlarm, removeAlarms } = useAlarms();
+
+  // Кормим виджет: при запуске и при любом изменении города, будильников или темы.
+  // Расписание пишется на два часа вперёд, так что виджет живёт и без приложения.
+  const widgetCity = cities[0];
+  useEffect(() => {
+    pushHomeWidget({ city: widgetCity, alarms, theme: th }).catch(() => {});
+  }, [widgetCity?.id, alarms, th.id]);
 
   // Экран будильника: editing = null → новый, иначе редактируем этот
   const [editorOpen, setEditorOpen] = useState(false);

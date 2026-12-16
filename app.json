@@ -47,7 +47,25 @@
         }
       ],
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "HomeWidget",
+              "displayName": "Pixel Alarm",
+              "description": "Часы, дата, погода и ближайшие будильники",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
+                "initialLayout": "src/widgets/HomeWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {
