@@ -271,6 +271,14 @@ export const MELODIES: Melody[] = [
   { id: 'travel_time_to_go_home', name: 'Пора домой', category: 'travel', voice: 'f', file: require('../assets/sounds/travel_time_to_go_home.mp3') },
 
   // Ребёнок
+  { id: 'baby_wake_up_m', name: 'Разбуди', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_wake_up_m.mp3') },
+  { id: 'baby_drive_to_school_m', name: 'Отвезти в школу', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_drive_to_school_m.mp3') },
+  { id: 'baby_pickup_kindergarten_m', name: 'Забери из сада', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_pickup_kindergarten_m.mp3') },
+  { id: 'baby_feed_m', name: 'Покорми', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_feed_m.mp3') },
+  { id: 'baby_bath_time_m', name: 'Пора отмыть', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_bath_time_m.mp3') },
+  { id: 'baby_class_m', name: 'Кружок', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_class_m.mp3') },
+  { id: 'baby_unplug_m', name: 'Отключай от сети', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_unplug_m.mp3') },
+  { id: 'baby_to_bed_m', name: 'Уложить спать', category: 'baby', voice: 'm', file: require('../assets/sounds/baby_to_bed_m.mp3') },
   { id: 'baby_club', name: 'Кружок', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_club.mp3') },
   { id: 'baby_vitamins', name: 'Витамины', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_vitamins.mp3') },
   { id: 'baby_pickup_kindergarten', name: 'Забрать из садика', category: 'baby', voice: 'f', file: require('../assets/sounds/baby_pickup_kindergarten.mp3') },
