@@ -54,8 +54,9 @@ export type Melody = {
 // Новая мелодия: файл в assets/sounds (до 30 сек) + строчка здесь
 export const MELODIES: Melody[] = [
   // Чиптюн
-  { id: 'sunrise', name: 'Sunrise', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_sunrise.caf') },
-  { id: 'pixel', name: 'Pixel', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_pixel.caf') },
+  { id: 'sunrise', name: 'Sunrise', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_sunrise.mp3') },
+  { id: 'pixel', name: 'Pixel', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_pixel.mp3') },
+  { id: 'fur_elise', name: 'К Элизе', category: 'chiptune', voice: 'any', file: require('../assets/sounds/chip_fur_elise.mp3') },
 
   // Сон
   { id: 'wakeup_coffee', name: 'Кофе', category: 'sleep', sub: 'wakeup', voice: 'f', file: require('../assets/sounds/sleep_wakeup_coffee.mp3') },
