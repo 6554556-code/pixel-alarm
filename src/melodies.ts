@@ -250,7 +250,12 @@ export const MELODIES: Melody[] = [
   { id: 'meds_vitamin_party', name: 'Витаминная вечеринка', category: 'meds', voice: 'f', file: require('../assets/sounds/meds_vitamin_party.mp3') },
   { id: 'meds_vitamin', name: 'Витамин', category: 'meds', voice: 'f', file: require('../assets/sounds/meds_vitamin.mp3') },
   { id: 'meds_take_your_pill', name: 'Возьми свою таблеточку', category: 'meds', voice: 'f', file: require('../assets/sounds/meds_take_your_pill.mp3') },
-  { id: 'meds_swallow_baby', name: 'Глотай, детка', category: 'meds', voice: 'f', file: require('../assets/sounds/meds_swallow_baby.mp3') },
+  { id: 'meds_pharmacy_m', name: 'Зайди в аптеку', category: 'meds', voice: 'm', file: require('../assets/sounds/meds_pharmacy_m.mp3') },
+  { id: 'meds_supplement_m', name: 'БАД', category: 'meds', voice: 'm', file: require('../assets/sounds/meds_supplement_m.mp3') },
+  { id: 'meds_magnesium_m', name: 'Магний', category: 'meds', voice: 'm', file: require('../assets/sounds/meds_magnesium_m.mp3') },
+  { id: 'meds_vitamins_m', name: 'Витамины', category: 'meds', voice: 'm', file: require('../assets/sounds/meds_vitamins_m.mp3') },
+  { id: 'meds_medication_m', name: 'Медикаменты', category: 'meds', voice: 'm', file: require('../assets/sounds/meds_medication_m.mp3') },
+  { id: 'meds_swallow_baby', name: 'Глотай, детка', category: 'meds', voice: 'f',file: require('../assets/sounds/meds_swallow_baby.mp3') },
 
   // ТВ
   { id: 'tv_dont_miss_baby', name: 'Не пропусти, крошка', category: 'tv', voice: 'f', file: require('../assets/sounds/tv_dont_miss_baby.mp3') },
