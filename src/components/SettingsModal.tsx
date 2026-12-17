@@ -1,6 +1,16 @@
 // Экран настроек (за шестерёнкой): выбор темы.
 
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { fontOf, theme, useTheme } from '../theme';
 import { THEMES, ThemeId, useSettings } from '../settings';
 import { ClockFace } from './ClockFace';
@@ -54,6 +64,11 @@ export function SettingsModal({ visible, onClose }: Props) {
   const th = useTheme();
   const px = th.pixel;
   const f = (size: number) => fontOf(th, size);
+  // Баннер квадратный во всю ширину содержимого: экран минус поля по 16.
+  // Считаем числом — «100%» у картинки внутри кнопки не срабатывал,
+  // и она растягивалась до своих исходных 1080 точек.
+  const { width: screenW } = useWindowDimensions();
+  const promoSize = screenW - 32;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -121,7 +136,7 @@ export function SettingsModal({ visible, onClose }: Props) {
           >
             <Image
               source={px ? PROMO_IMAGES.pixel : th.glam ? PROMO_IMAGES.glam : PROMO_IMAGES.classic}
-              style={styles.promoImage}
+              style={{ width: promoSize, height: promoSize }}
               resizeMode="contain"
             />
           </Pressable>
@@ -187,6 +202,5 @@ const styles = StyleSheet.create({
 
 
   promo: { marginTop: 24 },
-  promoImage: { width: '100%', aspectRatio: 1 },
   credit: { textAlign: 'center', fontSize: 12, color: theme.colors.textMuted, marginTop: 16 },
 });
