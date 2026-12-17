@@ -65,6 +65,9 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
 
   // Всё, что нужно для отрисовки, объявляем внутри: песочница не видит модуль.
   const DIAL = 56; // сторона циферблата
+  // пиксельные циферблаты несут ореол: картинка шире циферблата в 5/3 раза,
+  // рамка ZStack остаётся DIAL, и свечение просто выходит за неё
+  const glow = props.pixel ? 5 / 3 : 1;
   const k = props.pixel ? 0.82 : 1; // пиксельный шрифт шире, ужимаем кегли
 
   // Стрелка: коробочка во весь циферблат, внутри капсула, сдвинутая вверх.
@@ -146,7 +149,7 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
             {c.dialUri ? (
               <Image
                 uiImage={c.dialUri}
-                modifiers={[resizable(), frame({ width: DIAL, height: DIAL })]}
+                modifiers={[resizable(), frame({ width: DIAL * glow, height: DIAL * glow })]}
               />
             ) : (
               <VStack

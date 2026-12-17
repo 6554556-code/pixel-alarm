@@ -21,10 +21,12 @@ const SETS: Record<string, number[]> = {
     require('../../assets/glam/dial_2.png'),
     require('../../assets/glam/dial_3.png'),
   ],
+  // со свечением, запечённым в картинку (рецепт neonGlow из Pixel.tsx);
+  // сам циферблат занимает 3/5 картинки, остальное — ореол
   pixel: [
-    require('../../assets/pixel/dial_1.png'),
-    require('../../assets/pixel/dial_2.png'),
-    require('../../assets/pixel/dial_3.png'),
+    require('../../assets/pixel/widget_dial_1.png'),
+    require('../../assets/pixel/widget_dial_2.png'),
+    require('../../assets/pixel/widget_dial_3.png'),
   ],
 };
 
@@ -150,6 +152,12 @@ export function alarmIconUri(themeId: string): Promise<string> {
 }
 
 /** Пути к трём циферблатам темы в общей папке. Копируем только один раз. */
+const FILE_NAMES: Record<string, string> = {
+  classic: 'classic',
+  glam: 'glam',
+  pixel: 'pixel_glow',
+};
+
 const dialJobs = new Map<string, Promise<string[]>>();
 
 export function dialUris(themeId: string): Promise<string[]> {
@@ -162,7 +170,9 @@ export function dialUris(themeId: string): Promise<string[]> {
       const uris: string[] = [];
       for (let i = 0; i < SETS[set].length; i++) {
         try {
-          const uri = await share(dir, `${set}_${i + 1}.png`, SETS[set][i]);
+          // Имя меняется вместе с картинкой: копирование пропускает файлы,
+          // которые уже лежат в папке, и иначе остались бы старые.
+          const uri = await share(dir, `${FILE_NAMES[set]}_${i + 1}.png`, SETS[set][i]);
           if (uri) uris.push(uri);
         } catch {
           // не скопировалось — город просто покажется без циферблата

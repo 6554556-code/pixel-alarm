@@ -143,6 +143,9 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
   // Стрелка: коробочка во весь циферблат, внутри капсула, сдвинутая вверх.
   // Поворачиваем коробочку — значит вращение идёт вокруг центра циферблата.
   const DIAL = 72;
+  // пиксельные циферблаты несут ореол: картинка шире циферблата в 5/3 раза,
+  // рамка ZStack остаётся DIAL, и свечение просто выходит за неё
+  const glow = props.pixel ? 5 / 3 : 1;
   const hand = (angle: number, len: number, w: number) => (
     <HStack modifiers={[frame({ width: DIAL, height: DIAL }), rotationEffect(angle)]}>
       <VStack
@@ -256,7 +259,7 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
                 {c.dialUri ? (
                   <Image
                     uiImage={c.dialUri}
-                    modifiers={[resizable(), frame({ width: DIAL, height: DIAL })]}
+                    modifiers={[resizable(), frame({ width: DIAL * glow, height: DIAL * glow })]}
                   />
                 ) : (
                   <VStack
