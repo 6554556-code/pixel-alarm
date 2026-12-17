@@ -81,6 +81,41 @@ export async function backgroundUris(): Promise<WidgetBackgrounds> {
   return out;
 }
 
+// Пиксельные значки погоды — те же, что рисует приложение в пиксельной теме
+const PIXEL_WEATHER = {
+  sun: require('../../assets/pixel/sun.png'),
+  moon: require('../../assets/pixel/moon.png'),
+  cloud: require('../../assets/pixel/cloud.png'),
+  partly_day: require('../../assets/pixel/partly_day.png'),
+  partly_night: require('../../assets/pixel/partly_night.png'),
+  fog: require('../../assets/pixel/fog.png'),
+  rain: require('../../assets/pixel/rain.png'),
+  snow: require('../../assets/pixel/snow.png'),
+  storm: require('../../assets/pixel/storm.png'),
+};
+
+export type PixelWeatherName = keyof typeof PIXEL_WEATHER;
+
+let pixelWeather: Partial<Record<PixelWeatherName, string>> | undefined;
+
+/** Адреса пиксельных значков погоды. Чего нет — виджет нарисует системный. */
+export async function pixelWeatherUris(): Promise<Partial<Record<PixelWeatherName, string>>> {
+  if (pixelWeather) return pixelWeather;
+  const dir = sharedDir('weather');
+  if (!dir) return {};
+  const out: Partial<Record<PixelWeatherName, string>> = {};
+  for (const name of Object.keys(PIXEL_WEATHER) as PixelWeatherName[]) {
+    try {
+      const uri = await share(dir, `pixel_${name}.png`, PIXEL_WEATHER[name]);
+      if (uri) out[name] = uri;
+    } catch {
+      // этот значок останется системным
+    }
+  }
+  pixelWeather = out;
+  return out;
+}
+
 let alarmIcon: string | undefined;
 
 /** Адрес значка будильника для столбика в прямоугольном виджете. */

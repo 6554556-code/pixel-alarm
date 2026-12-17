@@ -2,7 +2,16 @@
 //
 // Виджет ничего не вычисляет: время по поясам, углы стрелок и все подписи
 // готовит приложение и кладёт в расписание. Здесь только отрисовка.
-import { HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import {
+  Background,
+  HStack,
+  Image,
+  Rectangle,
+  Spacer,
+  Text,
+  VStack,
+  ZStack,
+} from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -25,6 +34,7 @@ export type CityPane = {
   weather: string; // «Облачно, −9°»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
   weatherColor: string; // цвет значка погоды: цвет города, разбавленный фоном
+  weatherImage: string; // file://… пиксельный значок; пусто — системный
   color: string; // цвет города
   dialUri: string; // file://… до картинки циферблата, пусто если нет
   hourAngle: number; // градусы
@@ -45,6 +55,7 @@ export type CitiesWidgetProps = {
   colorText: string;
   colorDim: string;
   colorCard: string;
+  colorOutline: string; // тёмный контур пиксельных плашек
   colorBg: string;
   pixel: boolean;
 };
@@ -68,6 +79,51 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
         ]}
       />
     </HStack>
+  );
+
+  // Содержимое плашки погоды: значок и градусы
+  const pill = (c: CityPane) => (
+    <HStack spacing={4} modifiers={[padding({ vertical: 3, horizontal: 8 })]}>
+      {c.weatherImage ? (
+        <Image uiImage={c.weatherImage} modifiers={[resizable(), frame({ width: 13, height: 13 })]} />
+      ) : (
+        <Image systemName={c.weatherIcon} size={11} color={c.weatherColor} />
+      )}
+      <Text
+        modifiers={[
+          font({ size: 10 * k, weight: 'medium' }),
+          foregroundStyle(props.colorDim),
+          lineLimit(1),
+        ]}
+      >
+        {c.weather}
+      </Text>
+    </HStack>
+  );
+
+  // Пиксельная «лесенка», как PixelBox в приложении: контур и заливка,
+  // каждый слой — из трёх прямоугольников: узкий во всю высоту, средний
+  // и широкий во всю ширину. Вместе они дают ступенчатые углы.
+  const STEP = 2;
+  const EDGE = 1.5;
+  const stair = (content: any, fill: string) => (
+    <Background>
+      {content}
+      <Background.Content>
+        <ZStack>
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ horizontal: 2 * STEP })]} />
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ all: STEP })]} />
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ vertical: 2 * STEP })]} />
+          <Rectangle
+            modifiers={[foregroundStyle(fill), padding({ horizontal: EDGE + 2 * STEP, vertical: EDGE })]}
+          />
+          <Rectangle modifiers={[foregroundStyle(fill), padding({ all: EDGE + STEP })]} />
+          <Rectangle
+            modifiers={[foregroundStyle(fill), padding({ horizontal: EDGE, vertical: EDGE + 2 * STEP })]}
+          />
+        </ZStack>
+      </Background.Content>
+    </Background>
   );
 
   const COLUMN = 52; // ширина столбика будильников справа (время кеглем 12 жирным)
@@ -123,26 +179,11 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           {/* погода плашкой, со значком; чуть отодвинута от даты и приглушена,
               чтобы не перебивать её */}
           {c.weather ? <VStack modifiers={[frame({ height: 3 })]} /> : null}
-          {c.weather ? (
-            <HStack
-              spacing={4}
-              modifiers={[
-                padding({ vertical: 3, horizontal: 8 }),
-                background(props.colorCard, shapes.capsule()),
-              ]}
-            >
-              <Image systemName={c.weatherIcon} size={11} color={c.weatherColor} />
-              <Text
-                modifiers={[
-                  font({ size: 10 * k, weight: 'medium' }),
-                  foregroundStyle(props.colorDim),
-                  lineLimit(1),
-                ]}
-              >
-                {c.weather}
-              </Text>
-            </HStack>
+          {c.weather && props.pixel ? stair(pill(c), props.colorCard) : null}
+          {c.weather && !props.pixel ? (
+            <HStack modifiers={[background(props.colorCard, shapes.capsule())]}>{pill(c)}</HStack>
           ) : null}
+
 
         </VStack>
       ))}
@@ -205,6 +246,7 @@ export default createWidget('CitiesWidget', CitiesWidget, {
   colorText: '#1B1B24',
   colorDim: '#6E6A80',
   colorCard: '#FFFFFF',
+  colorOutline: '#3B2A6E',
   colorBg: '#EEEAF8',
   pixel: false,
 });

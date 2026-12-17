@@ -4,7 +4,16 @@
 // приложения. Внутри функции нельзя пользоваться хуками, состоянием,
 // асинхронностью и значениями из модуля — только тем, что пришло в пропсах
 // и в окружении. Поэтому цвета и готовые строки приходят из pushWidget.ts.
-import { HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import {
+  Background,
+  HStack,
+  Image,
+  Rectangle,
+  Spacer,
+  Text,
+  VStack,
+  ZStack,
+} from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -44,11 +53,13 @@ export type HomeWidgetProps = {
   temp: string; // «−9°»
   weatherLabel: string; // «Облачно»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
+  weatherImage: string; // file://… пиксельный значок; пусто — системный
   alarms: AlarmChip[]; // до трёх ближайших
   // оформление темы — приходит из приложения, виджет в настройки не лезет
   colorText: string;
   colorDim: string;
   colorCard: string;
+  colorOutline: string; // тёмный контур пиксельных плашек
   colorBg: string;
   colorAccent: string;
   radius: number; // скругление карточки: у пиксельной темы почти нет
@@ -92,6 +103,43 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
     />
   );
 
+  // Значок погоды: в пиксельной теме твой рисованный, иначе системный.
+  // Рисованный чуть крупнее — как в приложении (+4).
+  const weatherIco = () =>
+    props.weatherImage ? (
+      <Image
+        uiImage={props.weatherImage}
+        modifiers={[resizable(), frame({ width: sz.icon + 4, height: sz.icon + 4 })]}
+      />
+    ) : (
+      <Image systemName={props.weatherIcon} size={sz.icon} color={props.colorAccent} />
+    );
+
+  // Пиксельная «лесенка», как PixelBox в приложении: контур и заливка,
+  // каждый слой — из трёх прямоугольников: узкий во всю высоту, средний
+  // и широкий во всю ширину. Вместе они дают ступенчатые углы.
+  const STEP = 3;
+  const EDGE = 2;
+  const stair = (content: any, fill: string) => (
+    <Background>
+      {content}
+      <Background.Content>
+        <ZStack>
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ horizontal: 2 * STEP })]} />
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ all: STEP })]} />
+          <Rectangle modifiers={[foregroundStyle(props.colorOutline), padding({ vertical: 2 * STEP })]} />
+          <Rectangle
+            modifiers={[foregroundStyle(fill), padding({ horizontal: EDGE + 2 * STEP, vertical: EDGE })]}
+          />
+          <Rectangle modifiers={[foregroundStyle(fill), padding({ all: EDGE + STEP })]} />
+          <Rectangle
+            modifiers={[foregroundStyle(fill), padding({ horizontal: EDGE, vertical: EDGE + 2 * STEP })]}
+          />
+        </ZStack>
+      </Background.Content>
+    </Background>
+  );
+
   // Стрелка: коробочка во весь циферблат, внутри капсула, сдвинутая вверх.
   // Поворачиваем коробочку — значит вращение идёт вокруг центра циферблата.
   const DIAL = 72;
@@ -104,6 +152,39 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
           offset({ x: 0, y: (-DIAL * len) / 2 }),
         ]}
       />
+    </HStack>
+  );
+
+  // Карточка ближайших будильников
+  const card = () => (
+    <HStack
+      spacing={small ? 6 : 12}
+      modifiers={[
+        padding({ vertical: small ? 6 : 10, horizontal: small ? 10 : 16 }),
+        // в пиксельной теме фон рисует «лесенка», здесь только отступы
+        ...(props.pixel
+          ? []
+          : [background(props.colorCard, shapes.roundedRectangle({ cornerRadius: props.radius }))]),
+      ]}
+    >
+      {chips.map((a, i) => (
+        <HStack key={String(i)} spacing={small ? 6 : 12}>
+          {i > 0 && divider(sz.chip)}
+          <HStack spacing={6}>
+            {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
+            <VStack
+              modifiers={[
+                frame({ width: sz.chip * 0.45, height: sz.chip * 0.45 }),
+                background(a.color, shapes.circle()),
+              ]}
+            />
+            <Text modifiers={[font({ size: sz.chip }), foregroundStyle(props.colorText)]}>
+              {a.time}
+            </Text>
+          </HStack>
+        </HStack>
+      ))}
+      <Spacer />
     </HStack>
   );
 
@@ -140,7 +221,7 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
           </HStack>
           {/* на 2×2 подпись погоды не ставим: не влезает и переносится */}
           <HStack spacing={5}>
-            <Image systemName={props.weatherIcon} size={sz.icon} color={props.colorAccent} />
+            {weatherIco()}
             <Text modifiers={[font({ size: sz.temp }), foregroundStyle(props.colorText)]}>{props.temp}</Text>
             <Spacer />
           </HStack>
@@ -155,7 +236,7 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
           <Spacer />
           {divider(sz.time * 1.3)}
           <VStack spacing={3}>
-            <Image systemName={props.weatherIcon} size={sz.icon} color={props.colorAccent} />
+            {weatherIco()}
             <Text modifiers={[font({ size: sz.temp }), foregroundStyle(props.colorText)]}>{props.temp}</Text>
             <Text modifiers={[font({ size: sz.label }), foregroundStyle(props.colorDim)]}>
               {props.weatherLabel}
@@ -215,34 +296,8 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
       {!small && props.dials.length > 0 && <Spacer />}
 
       {/* карточка с ближайшими будильниками — только если они есть */}
-      {chips.length > 0 && (
-        <HStack
-          spacing={small ? 6 : 12}
-          modifiers={[
-            padding({ vertical: small ? 6 : 10, horizontal: small ? 10 : 16 }),
-            background(props.colorCard, shapes.roundedRectangle({ cornerRadius: props.radius })),
-          ]}
-        >
-          {chips.map((a, i) => (
-            <HStack key={String(i)} spacing={small ? 6 : 12}>
-              {i > 0 && divider(sz.chip)}
-              <HStack spacing={6}>
-                {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
-                <VStack
-                  modifiers={[
-                    frame({ width: sz.chip * 0.45, height: sz.chip * 0.45 }),
-                    background(a.color, shapes.circle()),
-                  ]}
-                />
-                <Text modifiers={[font({ size: sz.chip }), foregroundStyle(props.colorText)]}>
-                  {a.time}
-                </Text>
-              </HStack>
-            </HStack>
-          ))}
-          <Spacer />
-        </HStack>
-      )}
+      {chips.length > 0 && props.pixel && stair(card(), props.colorCard)}
+      {chips.length > 0 && !props.pixel && card()}
     </VStack>
     </ZStack>
   );
@@ -258,10 +313,12 @@ export default createWidget('HomeWidget', HomeWidget, {
   temp: '--',
   weatherLabel: '',
   weatherIcon: 'thermometer.medium',
+  weatherImage: '',
   alarms: [],
   colorText: '#1B1B24',
   colorDim: '#6E6A80',
   colorCard: '#FFFFFF',
+  colorOutline: '#3B2A6E',
   colorBg: '#EEEAF8',
   colorAccent: '#8B6CF0',
   radius: 18,

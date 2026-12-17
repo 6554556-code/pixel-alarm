@@ -13,7 +13,13 @@ import { formatDate, formatTime, getZonedTime } from '../time';
 import type { Weather } from '../weather';
 import { formatTemp } from '../weather';
 import CitiesWidget, { type CityPane, type CitiesWidgetProps } from './CitiesWidget';
-import { alarmIconUri, backgroundUris, dialUris } from './dials';
+import {
+  alarmIconUri,
+  backgroundUris,
+  dialUris,
+  type PixelWeatherName,
+  pixelWeatherUris,
+} from './dials';
 import HomeWidget, {
   type AlarmChip,
   type CityDial,
@@ -71,6 +77,19 @@ function nextAlarms(alarms: Alarm[], colors: string[], limit: number): AlarmChip
 }
 
 /** Системный значок погоды: имена из набора SF Symbols, файлов не нужно. */
+/** Имя пиксельного значка — то же правило, что в WeatherIcon.tsx. */
+function pixelWeatherName(w: Weather): PixelWeatherName {
+  if (w.kind === 'clear') return w.isDay ? 'sun' : 'moon';
+  if (w.kind === 'partly') return w.isDay ? 'partly_day' : 'partly_night';
+  return w.kind === 'cloudy' ? 'cloud' : w.kind;
+}
+
+/** Адрес пиксельного значка погоды; пусто вне пиксельной темы или без погоды. */
+async function weatherImage(theme: Theme, w?: Weather): Promise<string> {
+  if (!theme.pixel || !w) return '';
+  return (await pixelWeatherUris())[pixelWeatherName(w)] ?? '';
+}
+
 function weatherSymbol(w?: Weather): string {
   if (!w) return 'thermometer.medium';
   if (w.kind === 'clear') return w.isDay ? 'sun.max.fill' : 'moon.stars.fill';
@@ -114,11 +133,13 @@ export async function pushHomeWidget(opts: {
     temp: weather ? formatTemp(weather.temp) : '--',
     weatherLabel: weather?.label ?? '',
     weatherIcon: weatherSymbol(weather),
+    weatherImage: await weatherImage(theme, weather),
     alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3], 3),
     colorText: c.text,
     colorDim: c.textMuted,
     // карточку красим сплошным: полупрозрачный rgba() из темы виджет не разберёт
     colorCard: c.surface,
+    colorOutline: c.outline,
     colorBg: c.background,
     colorAccent: c.accent,
     // в пиксельной теме углы почти прямые, в остальных — мягкая «пилюля»
@@ -172,6 +193,7 @@ export async function pushCitiesWidget(opts: {
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
+      colorOutline: c.outline,
       colorBg: c.background,
       pixel: theme.pixel,
     });
@@ -182,6 +204,7 @@ export async function pushCitiesWidget(opts: {
   const alarmIcon = await alarmIconUri();
   const bg = theme.glam ? (await backgroundUris()).medium : '';
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
+  const images = await Promise.all(weathers.map((w?: Weather) => weatherImage(theme, w)));
   // Будильники идут отдельным столбиком и к городам не привязаны.
   const ticks = nextAlarms(alarms, colors, ALARM_COLUMN);
 
@@ -201,6 +224,7 @@ export async function pushCitiesWidget(opts: {
         // а про облачность и так говорит значок
         weather: w ? formatTemp(w.temp) : '',
         weatherIcon: weatherSymbol(w),
+        weatherImage: images[idx],
         weatherColor: mix(colors[idx % colors.length], c.background, 0.65),
         color: colors[idx % colors.length],
         dialUri: dials[idx] ?? '',
@@ -217,6 +241,7 @@ export async function pushCitiesWidget(opts: {
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
+      colorOutline: c.outline,
       colorBg: c.background,
       pixel: theme.pixel,
     };
