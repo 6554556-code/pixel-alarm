@@ -30,8 +30,6 @@ const SETS: Record<string, number[]> = {
 
 const ALARM_ICON = require('../../assets/alarm_icon.png');
 
-const cache = new Map<string, string[]>();
-
 /** Общая папка для картинок виджета. Пусто, если группа не настроена. */
 function sharedDir(name: string): Directory | undefined {
   if (!widgetsDirectory) return undefined;
@@ -47,9 +45,22 @@ async function share(dir: Directory, fileName: string, mod: number): Promise<str
   const asset = Asset.fromModule(mod);
   await asset.downloadAsync();
   if (!asset.localUri) return '';
-  // именно copySync: асинхронный copy роняет промис мимо внешнего catch
-  new File(asset.localUri).copySync(dest);
+  try {
+    // именно copySync: асинхронный copy роняет промис мимо внешнего catch
+    new File(asset.localUri).copySync(dest);
+  } catch (e) {
+    // Оба виджета обновляются разом: соседний запрос мог положить файл,
+    // пока мы его скачивали. Файл на месте — значит, всё хорошо.
+    if (!dest.exists) throw e;
+  }
   return dest.uri;
+}
+
+/** Один запрос на всех: пока первый копирует, второй ждёт его, а не бежит
+ *  параллельно и не спотыкается о полускопированные файлы. */
+function once<T>(run: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => (pending ??= run());
 }
 
 // Фоны glam, нарезанные из assets/glam/background.jpg под пропорции виджетов
@@ -61,11 +72,8 @@ const BACKGROUNDS = {
 
 export type WidgetBackgrounds = { small: string; medium: string; large: string };
 
-let backgrounds: WidgetBackgrounds | undefined;
-
 /** Адреса трёх фонов glam в общей папке. Пустые строки — рисуем однотонный фон. */
-export async function backgroundUris(): Promise<WidgetBackgrounds> {
-  if (backgrounds) return backgrounds;
+export const backgroundUris = once(async (): Promise<WidgetBackgrounds> => {
   const empty = { small: '', medium: '', large: '' };
   const dir = sharedDir('backgrounds');
   if (!dir) return empty;
@@ -77,9 +85,8 @@ export async function backgroundUris(): Promise<WidgetBackgrounds> {
       // этот размер просто останется однотонным
     }
   }
-  backgrounds = out;
   return out;
-}
+});
 
 // Пиксельные значки погоды — те же, что рисует приложение в пиксельной теме
 const PIXEL_WEATHER = {
@@ -96,11 +103,8 @@ const PIXEL_WEATHER = {
 
 export type PixelWeatherName = keyof typeof PIXEL_WEATHER;
 
-let pixelWeather: Partial<Record<PixelWeatherName, string>> | undefined;
-
 /** Адреса пиксельных значков погоды. Чего нет — виджет нарисует системный. */
-export async function pixelWeatherUris(): Promise<Partial<Record<PixelWeatherName, string>>> {
-  if (pixelWeather) return pixelWeather;
+export const pixelWeatherUris = once(async (): Promise<Partial<Record<PixelWeatherName, string>>> => {
   const dir = sharedDir('weather');
   if (!dir) return {};
   const out: Partial<Record<PixelWeatherName, string>> = {};
@@ -112,51 +116,42 @@ export async function pixelWeatherUris(): Promise<Partial<Record<PixelWeatherNam
       // этот значок останется системным
     }
   }
-  pixelWeather = out;
   return out;
-}
-
-let alarmIcon: string | undefined;
+});
 
 /** Адрес значка будильника для столбика в прямоугольном виджете. */
-export async function alarmIconUri(): Promise<string> {
-  if (alarmIcon !== undefined) return alarmIcon;
+export const alarmIconUri = once(async (): Promise<string> => {
   const dir = sharedDir('icons');
   if (!dir) return '';
   try {
-    alarmIcon = await share(dir, 'alarm.png', ALARM_ICON);
+    return await share(dir, 'alarm.png', ALARM_ICON);
   } catch {
-    alarmIcon = ''; // не скопировалось — нарисуем системный значок
+    return ''; // не скопировалось — нарисуем системный значок
   }
-  return alarmIcon;
-}
+});
 
 /** Пути к трём циферблатам темы в общей папке. Копируем только один раз. */
-export async function dialUris(themeId: string): Promise<string[]> {
+const dialJobs = new Map<string, Promise<string[]>>();
+
+export function dialUris(themeId: string): Promise<string[]> {
   const set = themeId === 'pixel' || themeId === 'classic' ? themeId : 'glam';
-  const ready = cache.get(set);
-  if (ready) return ready;
-  if (!widgetsDirectory) return []; // группа не настроена — рисуем без циферблатов
-
-  const dir = new Directory(widgetsDirectory, 'dials');
-  if (!dir.exists) dir.create();
-
-  const uris: string[] = [];
-  for (let i = 0; i < SETS[set].length; i++) {
-    const dest = new File(dir, `${set}_${i + 1}.png`);
-    try {
-      if (!dest.exists) {
-        const asset = Asset.fromModule(SETS[set][i]);
-        await asset.downloadAsync();
-        if (!asset.localUri) continue;
-        // именно copySync: асинхронный copy роняет промис мимо этого catch
-        new File(asset.localUri).copySync(dest);
+  let job = dialJobs.get(set);
+  if (!job) {
+    job = (async () => {
+      const dir = sharedDir('dials');
+      if (!dir) return []; // группа не настроена — рисуем без циферблатов
+      const uris: string[] = [];
+      for (let i = 0; i < SETS[set].length; i++) {
+        try {
+          const uri = await share(dir, `${set}_${i + 1}.png`, SETS[set][i]);
+          if (uri) uris.push(uri);
+        } catch {
+          // не скопировалось — город просто покажется без циферблата
+        }
       }
-      uris.push(dest.uri);
-    } catch {
-      // не скопировалось — город просто покажется без циферблата
-    }
+      return uris;
+    })();
+    dialJobs.set(set, job);
   }
-  cache.set(set, uris);
-  return uris;
+  return job;
 }
