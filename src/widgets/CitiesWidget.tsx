@@ -41,6 +41,7 @@ export type CitiesWidgetProps = {
   cities: CityPane[];
   alarms: AlarmTick[];
   alarmIcon: string; // file://… до картинки будильника, пусто если не скопировалась
+  bg: string; // file://… фон картинкой (только glam), пусто — однотонный фон
   colorText: string;
   colorDim: string;
   colorCard: string;
@@ -75,10 +76,13 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
   const PANE = 120;
 
   return (
-    <HStack
-      spacing={6}
-      modifiers={[containerBackground(props.colorBg, 'widget'), padding({ all: 8 })]}
-    >
+    <ZStack modifiers={[containerBackground(props.colorBg, 'widget')]}>
+      {/* фон картинкой (только glam); отрицательный отступ тянет его за
+          системные поля виджета, до самых краёв */}
+      {props.bg ? (
+        <Image uiImage={props.bg} modifiers={[resizable(), padding({ all: -24 })]} />
+      ) : null}
+    <HStack spacing={6} modifiers={[padding({ all: 8 })]}>
       {props.cities.map((c, i) => (
         <VStack key={String(i)} spacing={2} modifiers={[frame({ maxWidth: PANE })]}>
           {/* часы */}
@@ -188,6 +192,7 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
         </HStack>
       ) : null}
     </HStack>
+    </ZStack>
   );
 };
 
@@ -196,6 +201,7 @@ export default createWidget('CitiesWidget', CitiesWidget, {
   cities: [],
   alarms: [],
   alarmIcon: '',
+  bg: '',
   colorText: '#1B1B24',
   colorDim: '#6E6A80',
   colorCard: '#FFFFFF',

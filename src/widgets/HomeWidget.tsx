@@ -39,6 +39,8 @@ export type HomeWidgetProps = {
   nowMs: number; // момент, который показывает этот кадр расписания
   cityName: string;
   dials: CityDial[]; // блок трёх городов, рисуем только на 4×4
+  bgSmall: string; // file://… фон для 2×2, пусто — однотонный фон
+  bgLarge: string; // то же для 4×4
   temp: string; // «−9°»
   weatherLabel: string; // «Облачно»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
@@ -105,13 +107,16 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
     </HStack>
   );
 
+  // Фон картинкой (только glam). Отрицательный отступ растягивает его
+  // за системные поля виджета, чтобы картинка доходила до краёв.
+  const bg = small ? props.bgSmall : props.bgLarge;
+
   return (
+    <ZStack modifiers={[containerBackground(props.colorBg, 'widget')]}>
+      {bg ? <Image uiImage={bg} modifiers={[resizable(), padding({ all: -24 })]} /> : null}
     <VStack
       spacing={small ? 2 : 8}
-      modifiers={[
-        containerBackground(props.colorBg, 'widget'),
-        padding({ all: small ? 12 : 18 }),
-      ]}
+      modifiers={[padding({ all: small ? 12 : 18 })]}
     >
       {/* город со значком-булавкой */}
       <HStack spacing={4}>
@@ -239,6 +244,7 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
         </HStack>
       )}
     </VStack>
+    </ZStack>
   );
 };
 
@@ -247,6 +253,8 @@ export default createWidget('HomeWidget', HomeWidget, {
   nowMs: Date.now(),
   cityName: '',
   dials: [],
+  bgSmall: '',
+  bgLarge: '',
   temp: '--',
   weatherLabel: '',
   weatherIcon: 'thermometer.medium',

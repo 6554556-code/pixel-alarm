@@ -46,6 +46,35 @@ async function share(dir: Directory, fileName: string, mod: number): Promise<str
   return dest.uri;
 }
 
+// Фоны glam, нарезанные из assets/glam/background.jpg под пропорции виджетов
+const BACKGROUNDS = {
+  small: require('../../assets/glam/widget_small.jpg'),
+  medium: require('../../assets/glam/widget_medium.jpg'),
+  large: require('../../assets/glam/widget_large.jpg'),
+};
+
+export type WidgetBackgrounds = { small: string; medium: string; large: string };
+
+let backgrounds: WidgetBackgrounds | undefined;
+
+/** Адреса трёх фонов glam в общей папке. Пустые строки — рисуем однотонный фон. */
+export async function backgroundUris(): Promise<WidgetBackgrounds> {
+  if (backgrounds) return backgrounds;
+  const empty = { small: '', medium: '', large: '' };
+  const dir = sharedDir('backgrounds');
+  if (!dir) return empty;
+  const out = { ...empty };
+  for (const key of ['small', 'medium', 'large'] as const) {
+    try {
+      out[key] = await share(dir, `glam_${key}.jpg`, BACKGROUNDS[key]);
+    } catch {
+      // этот размер просто останется однотонным
+    }
+  }
+  backgrounds = out;
+  return out;
+}
+
 let alarmIcon: string | undefined;
 
 /** Адрес значка будильника для столбика в прямоугольном виджете. */

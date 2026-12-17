@@ -13,7 +13,7 @@ import { formatDate, formatTime, getZonedTime } from '../time';
 import type { Weather } from '../weather';
 import { formatTemp } from '../weather';
 import CitiesWidget, { type CityPane, type CitiesWidgetProps } from './CitiesWidget';
-import { alarmIconUri, dialUris } from './dials';
+import { alarmIconUri, backgroundUris, dialUris } from './dials';
 import HomeWidget, {
   type AlarmChip,
   type CityDial,
@@ -106,6 +106,8 @@ export async function pushHomeWidget(opts: {
   // Нижний блок 4×4 повторяет прямоугольный виджет: три города с часами.
   const shown = cities.slice(0, 3);
   const dials = shown.length > 0 ? await dialUris(theme.id) : [];
+  // фон картинкой есть только у glam, остальные темы остаются однотонными
+  const bgs = theme.glam ? await backgroundUris() : { small: '', medium: '', large: '' };
 
   const base: Omit<HomeWidgetProps, 'nowMs' | 'dials'> = {
     cityName: city?.name ?? '',
@@ -121,6 +123,8 @@ export async function pushHomeWidget(opts: {
     colorAccent: c.accent,
     // в пиксельной теме углы почти прямые, в остальных — мягкая «пилюля»
     radius: theme.pixel ? 4 : 18,
+    bgSmall: bgs.small,
+    bgLarge: bgs.large,
     pixel: theme.pixel,
   };
 
@@ -164,6 +168,7 @@ export async function pushCitiesWidget(opts: {
       cities: [],
       alarms: [],
       alarmIcon: '',
+      bg: '',
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
@@ -175,6 +180,7 @@ export async function pushCitiesWidget(opts: {
 
   const dials = await dialUris(theme.id);
   const alarmIcon = await alarmIconUri();
+  const bg = theme.glam ? (await backgroundUris()).medium : '';
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
   // Будильники идут отдельным столбиком и к городам не привязаны.
   const ticks = nextAlarms(alarms, colors, ALARM_COLUMN);
@@ -207,6 +213,7 @@ export async function pushCitiesWidget(opts: {
       cities: panes,
       alarms: ticks,
       alarmIcon,
+      bg,
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
