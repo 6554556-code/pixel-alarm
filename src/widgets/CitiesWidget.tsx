@@ -23,16 +23,21 @@ export type CityPane = {
   date: string; // «Ср, 16 дек.»
   weather: string; // «Облачно, −9°»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
-  alarmTime: string; // «15:01», пусто если будильников нет
-  alarmNote: string; // «Будет жарко»
   color: string; // цвет города
   dialUri: string; // file://… до картинки циферблата, пусто если нет
   hourAngle: number; // градусы
   minuteAngle: number;
 };
 
+/** Строка в столбике будильников справа. К городам не привязана. */
+export type AlarmTick = {
+  time: string; // «15:01»
+  color: string; // цвет точки
+};
+
 export type CitiesWidgetProps = {
   cities: CityPane[];
+  alarms: AlarmTick[];
   colorText: string;
   colorDim: string;
   colorCard: string;
@@ -60,6 +65,8 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
       />
     </HStack>
   );
+
+  const COLUMN = 40; // ширина столбика будильников справа
 
   return (
     <HStack
@@ -113,25 +120,37 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
             </HStack>
           ) : null}
 
-          {/* ближайший будильник */}
-          {c.alarmTime ? (
-            <HStack spacing={5}>
-              {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
-              <VStack
-                modifiers={[frame({ width: 5, height: 5 }), background(c.color, shapes.circle())]}
-              />
-              <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
-                {c.alarmTime}
-              </Text>
-              <Text modifiers={[font({ size: 9 * k }), foregroundStyle(props.colorDim)]}>
-                {c.alarmNote}
-              </Text>
-            </HStack>
-          ) : null}
         </VStack>
       ))}
+
       {/* пока городов меньше трёх, прижимаем колонки влево, а не по центру */}
       {props.cities.length < 3 && <Spacer />}
+
+      {/* волосок, отделяющий будильники от городов */}
+      {props.alarms.length > 0 ? (
+        <VStack
+          modifiers={[frame({ width: 1, height: 96 }), background(props.colorDim, shapes.capsule())]}
+        />
+      ) : null}
+
+      {/* столбик будильников: к городам не относится, ближайший сверху.
+          По высоте встаёт по центру — так выравнивает сам HStack. */}
+      {props.alarms.length > 0 ? (
+        <VStack spacing={3} modifiers={[frame({ width: COLUMN })]}>
+          {props.alarms.map((a, i) => (
+            <HStack key={String(i)} spacing={3}>
+              {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
+              <VStack
+                modifiers={[frame({ width: 4, height: 4 }), background(a.color, shapes.circle())]}
+              />
+              <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
+                {a.time}
+              </Text>
+              <Spacer />
+            </HStack>
+          ))}
+        </VStack>
+      ) : null}
     </HStack>
   );
 };
@@ -139,6 +158,7 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
 // Имя должно совпадать с именем в app.json
 export default createWidget('CitiesWidget', CitiesWidget, {
   cities: [],
+  alarms: [],
   colorText: '#1B1B24',
   colorDim: '#6E6A80',
   colorCard: '#FFFFFF',

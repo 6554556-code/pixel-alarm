@@ -20,8 +20,11 @@ import HomeWidget, { type AlarmChip, type HomeWidgetProps } from './HomeWidget';
 // два часа — это 120 записей. Когда приложение откроют снова, запишем заново.
 const MINUTES_AHEAD = 120;
 
+// Сколько будильников помещается в столбик прямоугольного виджета по высоте.
+const ALARM_COLUMN = 8;
+
 /** Включённые будильники по порядку звонка: сначала сегодняшние, потом завтра. */
-function upcoming(alarms: Alarm[]): Alarm[] {
+function upcoming(alarms: Alarm[], limit: number): Alarm[] {
   const now = new Date();
   const minutesNow = now.getHours() * 60 + now.getMinutes();
   const until = (a: Alarm) => {
@@ -31,20 +34,15 @@ function upcoming(alarms: Alarm[]): Alarm[] {
   return alarms
     .filter((a) => a.enabled)
     .sort((x, y) => until(x) - until(y))
-    .slice(0, 3);
+    .slice(0, limit);
 }
 
 /** Ближайшие будильники для карточки: время плюс цвет. */
-function nextAlarms(alarms: Alarm[], colors: string[]): AlarmChip[] {
-  return upcoming(alarms).map((a, i) => ({
+function nextAlarms(alarms: Alarm[], colors: string[], limit: number): AlarmChip[] {
+  return upcoming(alarms, limit).map((a, i) => ({
     time: formatAlarmTime(a),
     color: colors[i % colors.length],
   }));
-}
-
-/** Их же заметки — подписью рядом со временем. */
-function nextAlarmNotes(alarms: Alarm[]): string[] {
-  return upcoming(alarms).map((a) => a.note);
 }
 
 /** Системный значок погоды: имена из набора SF Symbols, файлов не нужно. */
@@ -84,7 +82,7 @@ export async function pushHomeWidget(opts: {
     temp: weather ? formatTemp(weather.temp) : '--',
     weatherLabel: weather?.label ?? '',
     weatherIcon: weatherSymbol(weather),
-    alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3]),
+    alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3], 3),
     colorText: c.text,
     colorDim: c.textMuted,
     // карточку красим сплошным: полупрозрачный rgba() из темы виджет не разберёт
@@ -122,6 +120,7 @@ export async function pushCitiesWidget(opts: {
   if (shown.length === 0) {
     CitiesWidget.updateSnapshot({
       cities: [],
+      alarms: [],
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
@@ -133,8 +132,8 @@ export async function pushCitiesWidget(opts: {
 
   const dials = await dialUris(theme.id);
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
-  const chips = nextAlarms(alarms, colors);
-  const notes = nextAlarmNotes(alarms);
+  // Будильники идут отдельным столбиком и к городам не привязаны.
+  const ticks = nextAlarms(alarms, colors, ALARM_COLUMN);
 
   const start = new Date();
   start.setSeconds(0, 0);
@@ -150,8 +149,6 @@ export async function pushCitiesWidget(opts: {
         date: formatDate(z),
         weather: w ? `${w.label}, ${formatTemp(w.temp)}` : '',
         weatherIcon: weatherSymbol(w),
-        alarmTime: chips[idx]?.time ?? '',
-        alarmNote: notes[idx] ?? '',
         color: colors[idx % colors.length],
         dialUri: dials[idx] ?? '',
         // стрелки: минутная — шесть градусов на минуту, часовая — тридцать на час
@@ -161,6 +158,7 @@ export async function pushCitiesWidget(opts: {
     });
     const props: CitiesWidgetProps = {
       cities: panes,
+      alarms: ticks,
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
