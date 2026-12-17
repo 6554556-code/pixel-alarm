@@ -1,7 +1,7 @@
 // Главный экран «Часы и будильники»
 
 import { ReactNode, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { fontOf, theme, useTheme } from './src/theme';
@@ -73,11 +73,19 @@ function MainScreen() {
   const [cityToRemove, setCityToRemove] = useState<City | null>(null);
   const { alarms, addAlarm, updateAlarm, toggleAlarm, removeAlarms } = useAlarms();
 
-  // Кормим виджет: при запуске и при любом изменении города, будильников или темы.
-  // Расписание пишется на два часа вперёд, так что виджет живёт и без приложения.
+  // Кормим виджеты: при запуске, при любом изменении города, будильников или темы
+  // и каждый раз, когда приложение снова выходит на экран. Расписание пишется
+  // на 12 часов вперёд, так что виджет живёт и без приложения.
   useEffect(() => {
-    pushHomeWidget({ cities, alarms, theme: th }).catch(() => {});
-    pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
+    const push = () => {
+      pushHomeWidget({ cities, alarms, theme: th }).catch(() => {});
+      pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
+    };
+    push();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') push();
+    });
+    return () => sub.remove();
   }, [cities, alarms, th.id]);
 
   // Экран будильника: editing = null → новый, иначе редактируем этот

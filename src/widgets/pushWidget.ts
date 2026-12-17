@@ -9,7 +9,7 @@ import type { Alarm } from '../alarms';
 import { formatAlarmTime } from '../alarms';
 import type { City } from '../cities';
 import type { Theme } from '../theme';
-import { formatDate, formatTime, getZonedTime } from '../time';
+import { formatDate, formatTime, getZonedTime, nextRing } from '../time';
 import type { Weather } from '../weather';
 import { formatTemp } from '../weather';
 import CitiesWidget, { type CityPane, type CitiesWidgetProps } from './CitiesWidget';
@@ -27,8 +27,10 @@ import HomeWidget, {
 } from './HomeWidget';
 
 // На сколько вперёд расписываем кадры. Часы идут по минуте, поэтому
-// два часа — это 120 записей. Когда приложение откроют снова, запишем заново.
-const MINUTES_AHEAD = 120;
+// 12 часов — это 720 записей: хватает на ночь, чтобы утром виджет не стоял
+// на вчерашнем времени. Приложение переписывает расписание при каждом
+// открытии и при любом изменении городов, будильников или темы.
+const MINUTES_AHEAD = 720;
 
 // Сколько будильников помещается в столбик прямоугольного виджета по высоте.
 const ALARM_COLUMN = 8;
@@ -54,23 +56,28 @@ function mix(hex: string, bg: string, share: number): string {
   return out;
 }
 
-/** Включённые будильники по порядку звонка: сначала сегодняшние, потом завтра. */
-function upcoming(alarms: Alarm[], limit: number): Alarm[] {
-  const now = new Date();
-  const minutesNow = now.getHours() * 60 + now.getMinutes();
-  const until = (a: Alarm) => {
-    const at = a.hour * 60 + a.minute;
-    return at >= minutesNow ? at - minutesNow : at - minutesNow + 1440;
-  };
+/** Когда будильник зазвонит после момента at; undefined — уже не зазвонит. */
+function ringAfter(a: Alarm, at: Date): number | undefined {
+  if (!a.enabled) return undefined;
+  // однократный: знаем точный момент; прозвенел — пропадает из виджета
+  if (a.weekdays.length === 0 && a.ringAt) return a.ringAt > at.getTime() ? a.ringAt : undefined;
+  // по дням недели — то же правило, что в приложении («через 8:01»)
+  return nextRing(a.hour, a.minute, a.weekdays, at).getTime();
+}
+
+/** Будильники по порядку звонка, как они видны в момент at. */
+function upcoming(alarms: Alarm[], limit: number, at: Date): Alarm[] {
   return alarms
-    .filter((a) => a.enabled)
-    .sort((x, y) => until(x) - until(y))
-    .slice(0, limit);
+    .map((a) => ({ a, t: ringAfter(a, at) }))
+    .filter((x): x is { a: Alarm; t: number } => x.t !== undefined)
+    .sort((x, y) => x.t - y.t)
+    .slice(0, limit)
+    .map((x) => x.a);
 }
 
 /** Ближайшие будильники для карточки: время плюс цвет. */
-function nextAlarms(alarms: Alarm[], colors: string[], limit: number): AlarmChip[] {
-  return upcoming(alarms, limit).map((a, i) => ({
+function nextAlarms(alarms: Alarm[], colors: string[], limit: number, at: Date): AlarmChip[] {
+  return upcoming(alarms, limit, at).map((a, i) => ({
     time: formatAlarmTime(a),
     color: colors[i % colors.length],
   }));
@@ -128,13 +135,13 @@ export async function pushHomeWidget(opts: {
   // фон картинкой есть только у glam, остальные темы остаются однотонными
   const bgs = theme.glam ? await backgroundUris() : { small: '', medium: '', large: '' };
 
-  const base: Omit<HomeWidgetProps, 'nowMs' | 'dials'> = {
+  const chipColors = [c.accent, c.accentAlt, c.accent3];
+  const base: Omit<HomeWidgetProps, 'nowMs' | 'dials' | 'alarms'> = {
     cityName: city?.name ?? '',
     temp: weather ? formatTemp(weather.temp) : '--',
     weatherLabel: weather?.label ?? '',
     weatherIcon: weatherSymbol(weather),
     weatherImage: await weatherImage(theme, weather),
-    alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3], 3),
     colorText: c.text,
     colorDim: c.textMuted,
     // карточку красим сплошным: полупрозрачный rgba() из темы виджет не разберёт
@@ -167,7 +174,16 @@ export async function pushHomeWidget(opts: {
         minuteAngle: z.minute * 6,
       };
     });
-    entries.push({ date, props: { ...base, nowMs: date.getTime(), dials: panes } });
+    entries.push({
+      date,
+      props: {
+        ...base,
+        nowMs: date.getTime(),
+        dials: panes,
+        // ближайшие — как они видны в эту минуту: прозвеневшие уходят
+        alarms: nextAlarms(alarms, chipColors, 3, date),
+      },
+    });
   }
 
   HomeWidget.updateTimeline(entries);
@@ -205,8 +221,6 @@ export async function pushCitiesWidget(opts: {
   const bg = theme.glam ? (await backgroundUris()).medium : '';
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
   const images = await Promise.all(weathers.map((w?: Weather) => weatherImage(theme, w)));
-  // Будильники идут отдельным столбиком и к городам не привязаны.
-  const ticks = nextAlarms(alarms, colors, ALARM_COLUMN);
 
   const start = new Date();
   start.setSeconds(0, 0);
@@ -235,7 +249,8 @@ export async function pushCitiesWidget(opts: {
     });
     const props: CitiesWidgetProps = {
       cities: panes,
-      alarms: ticks,
+      // столбик будильников к городам не привязан; считаем на эту минуту
+      alarms: nextAlarms(alarms, colors, ALARM_COLUMN, date),
       alarmIcon,
       bg,
       colorText: c.text,
