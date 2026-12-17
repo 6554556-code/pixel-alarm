@@ -10,6 +10,7 @@ import {
   containerBackground,
   font,
   foregroundStyle,
+  frame,
   padding,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
@@ -114,22 +115,30 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
 
       <Spacer />
 
-      {/* карточка с ближайшими будильниками */}
-      <HStack
-        spacing={small ? 6 : 14}
-        modifiers={[
-          padding({ vertical: small ? 6 : 10, horizontal: small ? 10 : 16 }),
-          background(props.colorCard, shapes.roundedRectangle({ cornerRadius: props.radius })),
-        ]}
-      >
-        {chips.map((a, i) => (
-          <HStack key={String(i)} spacing={5}>
-            <Text modifiers={[font({ size: sz.chip * 0.85 }), foregroundStyle(a.color)]}>⏰</Text>
-            <Text modifiers={[font({ size: sz.chip }), foregroundStyle(props.colorText)]}>{a.time}</Text>
-          </HStack>
-        ))}
-        <Spacer />
-      </HStack>
+      {/* карточка с ближайшими будильниками — только если они есть */}
+      {chips.length > 0 && (
+        <HStack
+          spacing={small ? 6 : 14}
+          modifiers={[
+            padding({ vertical: small ? 6 : 10, horizontal: small ? 10 : 16 }),
+            background(props.colorCard, shapes.roundedRectangle({ cornerRadius: props.radius })),
+          ]}
+        >
+          {chips.map((a, i) => (
+            <HStack key={String(i)} spacing={6}>
+              {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
+              <VStack
+                modifiers={[
+                  frame({ width: sz.chip * 0.45, height: sz.chip * 0.45 }),
+                  background(a.color, shapes.circle()),
+                ]}
+              />
+              <Text modifiers={[font({ size: sz.chip }), foregroundStyle(props.colorText)]}>{a.time}</Text>
+            </HStack>
+          ))}
+          <Spacer />
+        </HStack>
+      )}
     </VStack>
   );
 };
