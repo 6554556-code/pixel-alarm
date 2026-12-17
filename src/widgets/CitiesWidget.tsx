@@ -9,6 +9,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  lineLimit,
   offset,
   padding,
   resizable,
@@ -66,15 +67,18 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
     </HStack>
   );
 
-  const COLUMN = 40; // ширина столбика будильников справа
+  const COLUMN = 44; // ширина столбика будильников справа
+  // Колонка города тянется на всю свободную ширину, но не шире этого.
+  // Благодаря этому три города делят место поровну, а не жмутся к центру.
+  const PANE = 120;
 
   return (
     <HStack
-      spacing={8}
-      modifiers={[containerBackground(props.colorBg, 'widget'), padding({ all: 10 })]}
+      spacing={6}
+      modifiers={[containerBackground(props.colorBg, 'widget'), padding({ all: 8 })]}
     >
       {props.cities.map((c, i) => (
-        <VStack key={String(i)} spacing={2}>
+        <VStack key={String(i)} spacing={2} modifiers={[frame({ maxWidth: PANE })]}>
           {/* часы */}
           <ZStack modifiers={[frame({ width: DIAL, height: DIAL })]}>
             {c.dialUri ? (
@@ -94,7 +98,13 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
             {hand(c.minuteAngle, 0.38, 2.2, props.colorText)}
           </ZStack>
 
-          <Text modifiers={[font({ size: 11 * k, weight: 'semibold' }), foregroundStyle(props.colorText)]}>
+          <Text
+            modifiers={[
+              font({ size: 11 * k, weight: 'semibold' }),
+              foregroundStyle(props.colorText),
+              lineLimit(1),
+            ]}
+          >
             {c.name}
           </Text>
           <Text modifiers={[font({ size: 21 * k }), foregroundStyle(props.colorText)]}>
@@ -107,14 +117,20 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           {/* погода плашкой, со значком */}
           {c.weather ? (
             <HStack
-              spacing={4}
+              spacing={3}
               modifiers={[
-                padding({ vertical: 3, horizontal: 8 }),
+                padding({ vertical: 3, horizontal: 6 }),
                 background(props.colorCard, shapes.capsule()),
               ]}
             >
-              <Image systemName={c.weatherIcon} size={11} color={c.color} />
-              <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
+              <Image systemName={c.weatherIcon} size={10} color={c.color} />
+              <Text
+                modifiers={[
+                  font({ size: 9 * k }),
+                  foregroundStyle(props.colorText),
+                  lineLimit(1),
+                ]}
+              >
                 {c.weather}
               </Text>
             </HStack>
@@ -126,27 +142,28 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
       {/* пока городов меньше трёх, прижимаем колонки влево, а не по центру */}
       {props.cities.length < 3 && <Spacer />}
 
-      {/* волосок, отделяющий будильники от городов */}
-      {props.alarms.length > 0 ? (
-        <VStack
-          modifiers={[frame({ width: 1, height: 96 }), background(props.colorDim, shapes.capsule())]}
-        />
-      ) : null}
-
       {/* столбик будильников: к городам не относится, ближайший сверху.
-          По высоте встаёт по центру — так выравнивает сам HStack. */}
+          По высоте встаёт по центру — так выравнивает сам HStack.
+          Внутри строки Spacer не ставим: в колонке 44 точки он отъедал
+          место у времени, и «06:31» переносилось на вторую строку. */}
       {props.alarms.length > 0 ? (
         <VStack spacing={3} modifiers={[frame({ width: COLUMN })]}>
+          <Image systemName="alarm.fill" size={10} color={props.colorDim} />
           {props.alarms.map((a, i) => (
             <HStack key={String(i)} spacing={3}>
               {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
               <VStack
                 modifiers={[frame({ width: 4, height: 4 }), background(a.color, shapes.circle())]}
               />
-              <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
+              <Text
+                modifiers={[
+                  font({ size: 10 * k }),
+                  foregroundStyle(props.colorText),
+                  lineLimit(1),
+                ]}
+              >
                 {a.time}
               </Text>
-              <Spacer />
             </HStack>
           ))}
         </VStack>

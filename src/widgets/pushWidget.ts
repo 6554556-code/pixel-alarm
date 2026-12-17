@@ -23,6 +23,14 @@ const MINUTES_AHEAD = 120;
 // Сколько будильников помещается в столбик прямоугольного виджета по высоте.
 const ALARM_COLUMN = 8;
 
+// Длинные названия режем, иначе колонка расползается и ломает соседей.
+// 12 знаков — столько влезает в колонку на самом узком iPhone кеглем 11.
+const NAME_MAX = 12;
+
+function shortName(name: string): string {
+  return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
+}
+
 /** Включённые будильники по порядку звонка: сначала сегодняшние, потом завтра. */
 function upcoming(alarms: Alarm[], limit: number): Alarm[] {
   const now = new Date();
@@ -144,10 +152,11 @@ export async function pushCitiesWidget(opts: {
       const z = getZonedTime(date, city.timeZone);
       const w = weathers[idx];
       return {
-        name: city.name,
+        name: shortName(city.name),
         time: formatTime(z),
         date: formatDate(z),
-        weather: w ? `${w.label}, ${formatTemp(w.temp)}` : '',
+        // без запятой: в узкой колонке каждый знак на счету
+        weather: w ? `${w.label} ${formatTemp(w.temp)}` : '',
         weatherIcon: weatherSymbol(w),
         color: colors[idx % colors.length],
         dialUri: dials[idx] ?? '',
