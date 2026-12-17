@@ -24,6 +24,7 @@ export type CityPane = {
   date: string; // «Ср, 16 дек.»
   weather: string; // «Облачно, −9°»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
+  weatherColor: string; // цвет значка погоды: цвет города, разбавленный фоном
   color: string; // цвет города
   dialUri: string; // file://… до картинки циферблата, пусто если нет
   hourAngle: number; // градусы
@@ -111,11 +112,13 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           <Text modifiers={[font({ size: 21 * k }), foregroundStyle(props.colorText)]}>
             {c.time}
           </Text>
-          <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorDim)]}>
+          <Text modifiers={[font({ size: 11 * k }), foregroundStyle(props.colorDim)]}>
             {c.date}
           </Text>
 
-          {/* погода плашкой, со значком */}
+          {/* погода плашкой, со значком; чуть отодвинута от даты и приглушена,
+              чтобы не перебивать её */}
+          {c.weather ? <VStack modifiers={[frame({ height: 3 })]} /> : null}
           {c.weather ? (
             <HStack
               spacing={4}
@@ -124,11 +127,11 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
                 background(props.colorCard, shapes.capsule()),
               ]}
             >
-              <Image systemName={c.weatherIcon} size={12} color={c.color} />
+              <Image systemName={c.weatherIcon} size={11} color={c.weatherColor} />
               <Text
                 modifiers={[
-                  font({ size: 11 * k, weight: 'bold' }),
-                  foregroundStyle(props.colorText),
+                  font({ size: 10 * k, weight: 'medium' }),
+                  foregroundStyle(props.colorDim),
                   lineLimit(1),
                 ]}
               >

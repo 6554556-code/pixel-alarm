@@ -35,6 +35,19 @@ function shortName(name: string): string {
   return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
 }
 
+/** Смешивает два цвета #RRGGBB: share — доля первого. Так делаем значок
+ *  бледнее, не полагаясь на прозрачность внутри виджета. */
+function mix(hex: string, bg: string, share: number): string {
+  const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  if (!/^#[0-9a-f]{6}$/i.test(hex) || !/^#[0-9a-f]{6}$/i.test(bg)) return hex;
+  let out = '#';
+  for (let i = 0; i < 3; i++) {
+    const v = Math.round(p(hex, i) * share + p(bg, i) * (1 - share));
+    out += v.toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
 /** Включённые будильники по порядку звонка: сначала сегодняшние, потом завтра. */
 function upcoming(alarms: Alarm[], limit: number): Alarm[] {
   const now = new Date();
@@ -182,6 +195,7 @@ export async function pushCitiesWidget(opts: {
         // а про облачность и так говорит значок
         weather: w ? formatTemp(w.temp) : '',
         weatherIcon: weatherSymbol(w),
+        weatherColor: mix(colors[idx % colors.length], c.background, 0.65),
         color: colors[idx % colors.length],
         dialUri: dials[idx] ?? '',
         // стрелки: минутная — шесть градусов на минуту, часовая — тридцать на час
