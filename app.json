@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Pixel Alarm",
+    "name": "Будильник",
     "slug": "pixel-alarm",
     "scheme": "pixelalarm",
     "version": "1.0.0",
@@ -36,7 +36,7 @@
       [
         "react-native-alarm-scheduler",
         {
-          "alarmKitUsageDescription": "Pixel Alarm ставит будильники, которые звонят даже в беззвучном режиме."
+          "alarmKitUsageDescription": "Чтобы будильники звонили даже в беззвучном режиме."
         }
       ],
       [
