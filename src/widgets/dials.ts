@@ -8,8 +8,14 @@ import { Asset } from 'expo-asset';
 import { Directory, File } from 'expo-file-system';
 import { widgetsDirectory } from 'expo-widgets';
 
-// Классика своего набора не имеет — берёт стеклянные из glam
+// У каждой темы свой набор. Классические отрисованы из того же описания,
+// что и циферблат в приложении (ClockFace.tsx), только без стрелок.
 const SETS: Record<string, number[]> = {
+  classic: [
+    require('../../assets/classic/dial_1.png'),
+    require('../../assets/classic/dial_2.png'),
+    require('../../assets/classic/dial_3.png'),
+  ],
   glam: [
     require('../../assets/glam/dial_1.png'),
     require('../../assets/glam/dial_2.png'),
@@ -92,7 +98,7 @@ export async function alarmIconUri(): Promise<string> {
 
 /** Пути к трём циферблатам темы в общей папке. Копируем только один раз. */
 export async function dialUris(themeId: string): Promise<string[]> {
-  const set = themeId === 'pixel' ? 'pixel' : 'glam';
+  const set = themeId === 'pixel' || themeId === 'classic' ? themeId : 'glam';
   const ready = cache.get(set);
   if (ready) return ready;
   if (!widgetsDirectory) return []; // группа не настроена — рисуем без циферблатов
