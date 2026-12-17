@@ -106,8 +106,11 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
 
           {/* ближайший будильник */}
           {c.alarmTime ? (
-            <HStack spacing={4}>
-              <Text modifiers={[font({ size: 9 * k }), foregroundStyle(c.color)]}>⏰</Text>
+            <HStack spacing={5}>
+              {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
+              <VStack
+                modifiers={[frame({ width: 5, height: 5 }), background(c.color, shapes.circle())]}
+              />
               <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
                 {c.alarmTime}
               </Text>
@@ -115,11 +118,11 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
                 {c.alarmNote}
               </Text>
             </HStack>
-          ) : (
-            <Spacer />
-          )}
+          ) : null}
         </VStack>
       ))}
+      {/* пока городов меньше трёх, прижимаем колонки влево, а не по центру */}
+      {props.cities.length < 3 && <Spacer />}
     </HStack>
   );
 };

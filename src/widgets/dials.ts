@@ -42,7 +42,8 @@ export async function dialUris(themeId: string): Promise<string[]> {
         const asset = Asset.fromModule(SETS[set][i]);
         await asset.downloadAsync();
         if (!asset.localUri) continue;
-        new File(asset.localUri).copy(dest);
+        // именно copySync: асинхронный copy роняет промис мимо этого catch
+        new File(asset.localUri).copySync(dest);
       }
       uris.push(dest.uri);
     } catch {
