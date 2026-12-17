@@ -131,9 +131,6 @@ function MainScreen() {
           <HeaderButton onPress={() => setSettingsOpen(true)}>
             {th.pixel ? <PixelIcon name="gear" size={26} /> : <Text style={styles.iconText}>⚙︎</Text>}
           </HeaderButton>
-          <HeaderButton>
-            <Text style={[styles.langText, fontOf(th, 10.7)]}>RU</Text>
-          </HeaderButton>
         </View>
 
         {/* Три слота с часами */}
@@ -214,6 +211,5 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.cardBorder,
   },
   iconText: { fontSize: 24, color: theme.colors.text },
-  langText: { fontSize: 16, fontWeight: '600', color: theme.colors.text },
   clocks: { flexDirection: 'row', alignItems: 'stretch' },
 });

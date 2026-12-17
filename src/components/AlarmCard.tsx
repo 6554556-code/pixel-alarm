@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { fontOf, theme, useTheme } from '../theme';
-import { PixelBox, PixelIcon, PixelSwitch } from './Pixel';
+import { PixelBox, PixelSwitch } from './Pixel';
 import { GlamBar, GlamBubble, GlamSwitch } from './Glam';
 import { Alarm, formatAlarmTime, formatRepeat } from '../alarms';
 import { getMelody } from '../melodies';
@@ -87,8 +87,10 @@ export function AlarmCard({ alarms, onAdd, onEdit, onToggle, onDelete }: Props) 
         {!deleting &&
           (px ? (
             <Pressable onPress={onAdd} hitSlop={6}>
+              {/* плюс двумя брусками, как в циферблате «Добавить» */}
               <View style={styles.pxPlus}>
-                <PixelIcon name="plus" size={28} />
+                <View style={styles.pxPlusH} />
+                <View style={styles.pxPlusV} />
               </View>
             </Pressable>
           ) : (
@@ -244,6 +246,9 @@ const styles = StyleSheet.create({
   pillLayout: { paddingHorizontal: 16, paddingVertical: 10 },
   pxRoundBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pxPlus: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // бруски того же почти чёрного, что стрелки пиксельных часов
+  pxPlusH: { position: 'absolute', width: 22, height: 5, backgroundColor: '#111018' },
+  pxPlusV: { position: 'absolute', width: 5, height: 22, backgroundColor: '#111018' },
   pillText: { fontSize: 15, color: theme.colors.text },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 12 },
   rowActive: {
