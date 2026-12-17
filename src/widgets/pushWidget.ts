@@ -47,6 +47,18 @@ function nextAlarmNotes(alarms: Alarm[]): string[] {
   return upcoming(alarms).map((a) => a.note);
 }
 
+/** Системный значок погоды: имена из набора SF Symbols, файлов не нужно. */
+function weatherSymbol(w?: Weather): string {
+  if (!w) return 'thermometer.medium';
+  if (w.kind === 'clear') return w.isDay ? 'sun.max.fill' : 'moon.stars.fill';
+  if (w.kind === 'partly') return w.isDay ? 'cloud.sun.fill' : 'cloud.moon.fill';
+  if (w.kind === 'fog') return 'cloud.fog.fill';
+  if (w.kind === 'rain') return 'cloud.rain.fill';
+  if (w.kind === 'snow') return 'cloud.snow.fill';
+  if (w.kind === 'storm') return 'cloud.bolt.rain.fill';
+  return 'cloud.fill';
+}
+
 /** Погода без лишнего запроса: берём ту, что приложение уже сложило в кеш. */
 async function cachedWeather(city?: City): Promise<Weather | undefined> {
   if (!city) return undefined;
@@ -71,12 +83,14 @@ export async function pushHomeWidget(opts: {
     cityName: city?.name ?? '',
     temp: weather ? formatTemp(weather.temp) : '--',
     weatherLabel: weather?.label ?? '',
+    weatherIcon: weatherSymbol(weather),
     alarms: nextAlarms(alarms, [c.accent, c.accentAlt, c.accent3]),
     colorText: c.text,
     colorDim: c.textMuted,
     // карточку красим сплошным: полупрозрачный rgba() из темы виджет не разберёт
     colorCard: c.surface,
     colorBg: c.background,
+    colorAccent: c.accent,
     // в пиксельной теме углы почти прямые, в остальных — мягкая «пилюля»
     radius: theme.pixel ? 4 : 18,
     pixel: theme.pixel,
@@ -135,6 +149,7 @@ export async function pushCitiesWidget(opts: {
         time: formatTime(z),
         date: formatDate(z),
         weather: w ? `${w.label}, ${formatTemp(w.temp)}` : '',
+        weatherIcon: weatherSymbol(w),
         alarmTime: chips[idx]?.time ?? '',
         alarmNote: notes[idx] ?? '',
         color: colors[idx % colors.length],

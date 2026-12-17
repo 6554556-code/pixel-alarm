@@ -21,6 +21,7 @@ export type CityPane = {
   time: string; // «23:09»
   date: string; // «Ср, 16 дек.»
   weather: string; // «Облачно, −9°»
+  weatherIcon: string; // имя системного значка, напр. «cloud.fill»
   alarmTime: string; // «15:01», пусто если будильников нет
   alarmNote: string; // «Будет жарко»
   color: string; // цвет города
@@ -92,17 +93,21 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
             {c.date}
           </Text>
 
-          {/* погода плашкой */}
-          <HStack
-            modifiers={[
-              padding({ vertical: 3, horizontal: 8 }),
-              background(props.colorCard, shapes.capsule()),
-            ]}
-          >
-            <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
-              {c.weather}
-            </Text>
-          </HStack>
+          {/* погода плашкой, со значком */}
+          {c.weather ? (
+            <HStack
+              spacing={4}
+              modifiers={[
+                padding({ vertical: 3, horizontal: 8 }),
+                background(props.colorCard, shapes.capsule()),
+              ]}
+            >
+              <Image systemName={c.weatherIcon} size={11} color={c.color} />
+              <Text modifiers={[font({ size: 10 * k }), foregroundStyle(props.colorText)]}>
+                {c.weather}
+              </Text>
+            </HStack>
+          ) : null}
 
           {/* ближайший будильник */}
           {c.alarmTime ? (
