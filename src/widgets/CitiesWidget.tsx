@@ -118,18 +118,16 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           {/* погода плашкой, со значком */}
           {c.weather ? (
             <HStack
-              spacing={3}
+              spacing={4}
               modifiers={[
-                padding({ vertical: 3, horizontal: 5 }),
+                padding({ vertical: 3, horizontal: 8 }),
                 background(props.colorCard, shapes.capsule()),
               ]}
             >
-              <Image systemName={c.weatherIcon} size={10} color={c.color} />
+              <Image systemName={c.weatherIcon} size={12} color={c.color} />
               <Text
                 modifiers={[
-                  // кегль 8: столбик будильников стал шире, и «Облачно −5°»
-                  // при девятке уже не помещался — хвост обрезался
-                  font({ size: 8 * k }),
+                  font({ size: 11 * k, weight: 'bold' }),
                   foregroundStyle(props.colorText),
                   lineLimit(1),
                 ]}

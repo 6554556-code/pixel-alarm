@@ -157,8 +157,9 @@ export async function pushCitiesWidget(opts: {
         name: shortName(city.name),
         time: formatTime(z),
         date: formatDate(z),
-        // без запятой: в узкой колонке каждый знак на счету
-        weather: w ? `${w.label} ${formatTemp(w.temp)}` : '',
+        // только градусы: подпись вроде «Облачно» не помещалась в колонку,
+        // а про облачность и так говорит значок
+        weather: w ? formatTemp(w.temp) : '',
         weatherIcon: weatherSymbol(w),
         color: colors[idx % colors.length],
         dialUri: dials[idx] ?? '',
