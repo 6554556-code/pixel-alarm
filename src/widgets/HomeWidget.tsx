@@ -103,12 +103,10 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
             <Text modifiers={[font({ size: sz.date }), foregroundStyle(props.colorDim)]}>{dateLine}</Text>
             <Spacer />
           </HStack>
+          {/* на 2×2 подпись погоды не ставим: не влезает и переносится */}
           <HStack spacing={5}>
             <Image systemName={props.weatherIcon} size={sz.icon} color={props.colorAccent} />
             <Text modifiers={[font({ size: sz.temp }), foregroundStyle(props.colorText)]}>{props.temp}</Text>
-            <Text modifiers={[font({ size: sz.label }), foregroundStyle(props.colorDim)]}>
-              {props.weatherLabel}
-            </Text>
             <Spacer />
           </HStack>
         </VStack>

@@ -11,6 +11,7 @@ import {
   frame,
   offset,
   padding,
+  resizable,
   rotationEffect,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
@@ -70,7 +71,10 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           {/* часы */}
           <ZStack modifiers={[frame({ width: DIAL, height: DIAL })]}>
             {c.dialUri ? (
-              <Image uiImage={c.dialUri} modifiers={[frame({ width: DIAL, height: DIAL })]} />
+              <Image
+                uiImage={c.dialUri}
+                modifiers={[resizable(), frame({ width: DIAL, height: DIAL })]}
+              />
             ) : (
               <VStack
                 modifiers={[
