@@ -39,6 +39,7 @@ export type AlarmTick = {
 export type CitiesWidgetProps = {
   cities: CityPane[];
   alarms: AlarmTick[];
+  alarmIcon: string; // file://… до картинки будильника, пусто если не скопировалась
   colorText: string;
   colorDim: string;
   colorCard: string;
@@ -67,7 +68,7 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
     </HStack>
   );
 
-  const COLUMN = 44; // ширина столбика будильников справа
+  const COLUMN = 52; // ширина столбика будильников справа (время кеглем 12 жирным)
   // Колонка города тянется на всю свободную ширину, но не шире этого.
   // Благодаря этому три города делят место поровну, а не жмутся к центру.
   const PANE = 120;
@@ -119,14 +120,16 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
             <HStack
               spacing={3}
               modifiers={[
-                padding({ vertical: 3, horizontal: 6 }),
+                padding({ vertical: 3, horizontal: 5 }),
                 background(props.colorCard, shapes.capsule()),
               ]}
             >
               <Image systemName={c.weatherIcon} size={10} color={c.color} />
               <Text
                 modifiers={[
-                  font({ size: 9 * k }),
+                  // кегль 8: столбик будильников стал шире, и «Облачно −5°»
+                  // при девятке уже не помещался — хвост обрезался
+                  font({ size: 8 * k }),
                   foregroundStyle(props.colorText),
                   lineLimit(1),
                 ]}
@@ -147,26 +150,41 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
           Внутри строки Spacer не ставим: в колонке 44 точки он отъедал
           место у времени, и «06:31» переносилось на вторую строку. */}
       {props.alarms.length > 0 ? (
-        <VStack spacing={3} modifiers={[frame({ width: COLUMN })]}>
-          <Image systemName="alarm.fill" size={10} color={props.colorDim} />
-          {props.alarms.map((a, i) => (
-            <HStack key={String(i)} spacing={3}>
-              {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
-              <VStack
-                modifiers={[frame({ width: 4, height: 4 }), background(a.color, shapes.circle())]}
+        <HStack spacing={0}>
+          {/* зазор пошире, чтобы столбик не липнул к последнему городу */}
+          <VStack modifiers={[frame({ width: 12 })]} />
+          <VStack spacing={5} modifiers={[frame({ width: COLUMN })]}>
+            {/* будильник ставим вверху, вровень с циферблатами */}
+            <VStack modifiers={[frame({ height: 8 })]} />
+            {props.alarmIcon ? (
+              <Image
+                uiImage={props.alarmIcon}
+                modifiers={[resizable(), frame({ width: 24, height: 24 })]}
               />
-              <Text
-                modifiers={[
-                  font({ size: 10 * k }),
-                  foregroundStyle(props.colorText),
-                  lineLimit(1),
-                ]}
-              >
-                {a.time}
-              </Text>
-            </HStack>
-          ))}
-        </VStack>
+            ) : (
+              <Image systemName="alarm.fill" size={16} color={props.colorDim} />
+            )}
+            {props.alarms.map((a, i) => (
+              <HStack key={String(i)} spacing={4}>
+                {/* цветная точка вместо эмодзи: в песочнице виджета надёжнее */}
+                <VStack
+                  modifiers={[frame({ width: 5, height: 5 }), background(a.color, shapes.circle())]}
+                />
+                <Text
+                  modifiers={[
+                    font({ size: 12 * k, weight: 'bold' }),
+                    foregroundStyle(props.colorText),
+                    lineLimit(1),
+                  ]}
+                >
+                  {a.time}
+                </Text>
+              </HStack>
+            ))}
+            {/* прижимаем всё к верху */}
+            <Spacer />
+          </VStack>
+        </HStack>
       ) : null}
     </HStack>
   );
@@ -176,6 +194,7 @@ const CitiesWidget = (props: CitiesWidgetProps) => {
 export default createWidget('CitiesWidget', CitiesWidget, {
   cities: [],
   alarms: [],
+  alarmIcon: '',
   colorText: '#1B1B24',
   colorDim: '#6E6A80',
   colorCard: '#FFFFFF',

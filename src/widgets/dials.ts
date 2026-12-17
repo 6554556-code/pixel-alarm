@@ -1,4 +1,4 @@
-// Циферблаты для виджета.
+// Картинки для виджета: циферблаты и значок будильника.
 //
 // Расширение виджета живёт отдельно от приложения и в его папки заглянуть
 // не может. Общий доступ есть только к папке группы — её адрес даёт
@@ -22,7 +22,44 @@ const SETS: Record<string, number[]> = {
   ],
 };
 
+const ALARM_ICON = require('../../assets/alarm_icon.png');
+
 const cache = new Map<string, string[]>();
+
+/** Общая папка для картинок виджета. Пусто, если группа не настроена. */
+function sharedDir(name: string): Directory | undefined {
+  if (!widgetsDirectory) return undefined;
+  const dir = new Directory(widgetsDirectory, name);
+  if (!dir.exists) dir.create();
+  return dir;
+}
+
+/** Кладёт файл из бандла в общую папку один раз и отдаёт его адрес. */
+async function share(dir: Directory, fileName: string, mod: number): Promise<string> {
+  const dest = new File(dir, fileName);
+  if (dest.exists) return dest.uri;
+  const asset = Asset.fromModule(mod);
+  await asset.downloadAsync();
+  if (!asset.localUri) return '';
+  // именно copySync: асинхронный copy роняет промис мимо внешнего catch
+  new File(asset.localUri).copySync(dest);
+  return dest.uri;
+}
+
+let alarmIcon: string | undefined;
+
+/** Адрес значка будильника для столбика в прямоугольном виджете. */
+export async function alarmIconUri(): Promise<string> {
+  if (alarmIcon !== undefined) return alarmIcon;
+  const dir = sharedDir('icons');
+  if (!dir) return '';
+  try {
+    alarmIcon = await share(dir, 'alarm.png', ALARM_ICON);
+  } catch {
+    alarmIcon = ''; // не скопировалось — нарисуем системный значок
+  }
+  return alarmIcon;
+}
 
 /** Пути к трём циферблатам темы в общей папке. Копируем только один раз. */
 export async function dialUris(themeId: string): Promise<string[]> {

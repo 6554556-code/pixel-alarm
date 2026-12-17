@@ -13,7 +13,7 @@ import { formatDate, formatTime, getZonedTime } from '../time';
 import type { Weather } from '../weather';
 import { formatTemp } from '../weather';
 import CitiesWidget, { type CityPane, type CitiesWidgetProps } from './CitiesWidget';
-import { dialUris } from './dials';
+import { alarmIconUri, dialUris } from './dials';
 import HomeWidget, { type AlarmChip, type HomeWidgetProps } from './HomeWidget';
 
 // На сколько вперёд расписываем кадры. Часы идут по минуте, поэтому
@@ -129,6 +129,7 @@ export async function pushCitiesWidget(opts: {
     CitiesWidget.updateSnapshot({
       cities: [],
       alarms: [],
+      alarmIcon: '',
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
@@ -139,6 +140,7 @@ export async function pushCitiesWidget(opts: {
   }
 
   const dials = await dialUris(theme.id);
+  const alarmIcon = await alarmIconUri();
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
   // Будильники идут отдельным столбиком и к городам не привязаны.
   const ticks = nextAlarms(alarms, colors, ALARM_COLUMN);
@@ -168,6 +170,7 @@ export async function pushCitiesWidget(opts: {
     const props: CitiesWidgetProps = {
       cities: panes,
       alarms: ticks,
+      alarmIcon,
       colorText: c.text,
       colorDim: c.textMuted,
       colorCard: c.surface,
