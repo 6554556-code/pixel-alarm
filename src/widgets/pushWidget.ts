@@ -201,7 +201,7 @@ export async function pushCitiesWidget(opts: {
   }
 
   const dials = await dialUris(theme.id);
-  const alarmIcon = await alarmIconUri();
+  const alarmIcon = await alarmIconUri(theme.id);
   const bg = theme.glam ? (await backgroundUris()).medium : '';
   const weathers = await Promise.all(shown.map((city) => cachedWeather(city)));
   const images = await Promise.all(weathers.map((w?: Weather) => weatherImage(theme, w)));

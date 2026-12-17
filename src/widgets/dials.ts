@@ -28,7 +28,11 @@ const SETS: Record<string, number[]> = {
   ],
 };
 
-const ALARM_ICON = require('../../assets/alarm_icon.png');
+// Значок над столбиком будильников: пиксельная тема — свой, остальные — стеклянный
+const ALARM_ICONS = {
+  glass: require('../../assets/alarm_icon.png'),
+  pixel: require('../../assets/pixel/alarm_clock.png'),
+};
 
 /** Общая папка для картинок виджета. Пусто, если группа не настроена. */
 function sharedDir(name: string): Directory | undefined {
@@ -119,16 +123,31 @@ export const pixelWeatherUris = once(async (): Promise<Partial<Record<PixelWeath
   return out;
 });
 
+const alarmIconJobs = {
+  glass: once(async (): Promise<string> => {
+    const dir = sharedDir('icons');
+    if (!dir) return '';
+    try {
+      return await share(dir, 'alarm.png', ALARM_ICONS.glass);
+    } catch {
+      return ''; // не скопировалось — нарисуем системный значок
+    }
+  }),
+  pixel: once(async (): Promise<string> => {
+    const dir = sharedDir('icons');
+    if (!dir) return '';
+    try {
+      return await share(dir, 'alarm_pixel.png', ALARM_ICONS.pixel);
+    } catch {
+      return '';
+    }
+  }),
+};
+
 /** Адрес значка будильника для столбика в прямоугольном виджете. */
-export const alarmIconUri = once(async (): Promise<string> => {
-  const dir = sharedDir('icons');
-  if (!dir) return '';
-  try {
-    return await share(dir, 'alarm.png', ALARM_ICON);
-  } catch {
-    return ''; // не скопировалось — нарисуем системный значок
-  }
-});
+export function alarmIconUri(themeId: string): Promise<string> {
+  return themeId === 'pixel' ? alarmIconJobs.pixel() : alarmIconJobs.glass();
+}
 
 /** Пути к трём циферблатам темы в общей папке. Копируем только один раз. */
 const dialJobs = new Map<string, Promise<string[]>>();
