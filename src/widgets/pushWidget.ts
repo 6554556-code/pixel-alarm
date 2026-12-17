@@ -14,7 +14,11 @@ import type { Weather } from '../weather';
 import { formatTemp } from '../weather';
 import CitiesWidget, { type CityPane, type CitiesWidgetProps } from './CitiesWidget';
 import { alarmIconUri, dialUris } from './dials';
-import HomeWidget, { type AlarmChip, type HomeWidgetProps } from './HomeWidget';
+import HomeWidget, {
+  type AlarmChip,
+  type CityDial,
+  type HomeWidgetProps,
+} from './HomeWidget';
 
 // На сколько вперёд расписываем кадры. Часы идут по минуте, поэтому
 // два часа — это 120 записей. Когда приложение откроют снова, запишем заново.
@@ -77,15 +81,20 @@ async function cachedWeather(city?: City): Promise<Weather | undefined> {
 }
 
 export async function pushHomeWidget(opts: {
-  city?: City;
+  cities: City[];
   alarms: Alarm[];
   theme: Theme;
 }) {
-  const { city, alarms, theme } = opts;
+  const { cities, alarms, theme } = opts;
+  const city = cities[0];
   const weather = await cachedWeather(city);
   const c = theme.colors;
 
-  const base: Omit<HomeWidgetProps, 'nowMs'> = {
+  // Нижний блок 4×4 повторяет прямоугольный виджет: три города с часами.
+  const shown = cities.slice(0, 3);
+  const dials = shown.length > 0 ? await dialUris(theme.id) : [];
+
+  const base: Omit<HomeWidgetProps, 'nowMs' | 'dials'> = {
     cityName: city?.name ?? '',
     temp: weather ? formatTemp(weather.temp) : '--',
     weatherLabel: weather?.label ?? '',
@@ -108,7 +117,19 @@ export async function pushHomeWidget(opts: {
   const entries = [];
   for (let i = 0; i <= MINUTES_AHEAD; i++) {
     const date = new Date(start.getTime() + i * 60_000);
-    entries.push({ date, props: { ...base, nowMs: date.getTime() } });
+    const panes: CityDial[] = shown.map((item, idx) => {
+      const z = getZonedTime(date, item.timeZone);
+      return {
+        name: shortName(item.name),
+        time: formatTime(z),
+        date: formatDate(z),
+        dialUri: dials[idx] ?? '',
+        // стрелки: минутная — шесть градусов на минуту, часовая — тридцать на час
+        hourAngle: ((z.hour % 12) + z.minute / 60) * 30,
+        minuteAngle: z.minute * 6,
+      };
+    });
+    entries.push({ date, props: { ...base, nowMs: date.getTime(), dials: panes } });
   }
 
   HomeWidget.updateTimeline(entries);

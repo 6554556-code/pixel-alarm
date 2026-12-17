@@ -4,14 +4,18 @@
 // приложения. Внутри функции нельзя пользоваться хуками, состоянием,
 // асинхронностью и значениями из модуля — только тем, что пришло в пропсах
 // и в окружении. Поэтому цвета и готовые строки приходят из pushWidget.ts.
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
   font,
   foregroundStyle,
   frame,
+  lineLimit,
+  offset,
   padding,
+  resizable,
+  rotationEffect,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -21,9 +25,20 @@ export type AlarmChip = {
   color: string; // цвет будильника, как в приложении
 };
 
+/** Город в нижнем блоке 4×4: те же стрелочные часы, что в прямоугольном. */
+export type CityDial = {
+  name: string; // «Москва»
+  time: string; // «05:20»
+  date: string; // «Чт, 17 дек.»
+  dialUri: string; // file://… до картинки, пусто если не скопировалась
+  hourAngle: number; // градусы
+  minuteAngle: number;
+};
+
 export type HomeWidgetProps = {
   nowMs: number; // момент, который показывает этот кадр расписания
   cityName: string;
+  dials: CityDial[]; // блок трёх городов, рисуем только на 4×4
   temp: string; // «−9°»
   weatherLabel: string; // «Облачно»
   weatherIcon: string; // имя системного значка, напр. «cloud.fill»
@@ -73,6 +88,21 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
     <VStack
       modifiers={[frame({ width: 1, height: h }), background(props.colorDim, shapes.capsule())]}
     />
+  );
+
+  // Стрелка: коробочка во весь циферблат, внутри капсула, сдвинутая вверх.
+  // Поворачиваем коробочку — значит вращение идёт вокруг центра циферблата.
+  const DIAL = 72;
+  const hand = (angle: number, len: number, w: number) => (
+    <HStack modifiers={[frame({ width: DIAL, height: DIAL }), rotationEffect(angle)]}>
+      <VStack
+        modifiers={[
+          frame({ width: w, height: DIAL * len }),
+          background(props.colorText, shapes.capsule()),
+          offset({ x: 0, y: (-DIAL * len) / 2 }),
+        ]}
+      />
+    </HStack>
   );
 
   return (
@@ -131,6 +161,54 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
 
       <Spacer />
 
+      {/* блок трёх городов — только на 4×4, на 2×2 для него нет места */}
+      {!small && props.dials.length > 0 && (
+        <HStack spacing={6}>
+          {props.dials.map((c, i) => (
+            <VStack key={String(i)} spacing={2} modifiers={[frame({ maxWidth: 140 })]}>
+              <ZStack modifiers={[frame({ width: DIAL, height: DIAL })]}>
+                {c.dialUri ? (
+                  <Image
+                    uiImage={c.dialUri}
+                    modifiers={[resizable(), frame({ width: DIAL, height: DIAL })]}
+                  />
+                ) : (
+                  <VStack
+                    modifiers={[
+                      frame({ width: DIAL, height: DIAL }),
+                      background(props.colorCard, shapes.circle()),
+                    ]}
+                  />
+                )}
+                {hand(c.hourAngle, 0.26, 4)}
+                {hand(c.minuteAngle, 0.38, 2.6)}
+              </ZStack>
+              <Text
+                modifiers={[
+                  font({ size: 13 * k, weight: 'semibold' }),
+                  foregroundStyle(props.colorText),
+                  lineLimit(1),
+                ]}
+              >
+                {c.name}
+              </Text>
+              <Text
+                modifiers={[font({ size: 23 * k }), foregroundStyle(props.colorText), lineLimit(1)]}
+              >
+                {c.time}
+              </Text>
+              <Text
+                modifiers={[font({ size: 11 * k }), foregroundStyle(props.colorDim), lineLimit(1)]}
+              >
+                {c.date}
+              </Text>
+            </VStack>
+          ))}
+        </HStack>
+      )}
+
+      {!small && props.dials.length > 0 && <Spacer />}
+
       {/* карточка с ближайшими будильниками — только если они есть */}
       {chips.length > 0 && (
         <HStack
@@ -168,6 +246,7 @@ const HomeWidget = (props: HomeWidgetProps, environment: WidgetEnvironment) => {
 export default createWidget('HomeWidget', HomeWidget, {
   nowMs: Date.now(),
   cityName: '',
+  dials: [],
   temp: '--',
   weatherLabel: '',
   weatherIcon: 'thermometer.medium',

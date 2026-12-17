@@ -75,9 +75,8 @@ function MainScreen() {
 
   // Кормим виджет: при запуске и при любом изменении города, будильников или темы.
   // Расписание пишется на два часа вперёд, так что виджет живёт и без приложения.
-  const widgetCity = cities[0];
   useEffect(() => {
-    pushHomeWidget({ city: widgetCity, alarms, theme: th }).catch(() => {});
+    pushHomeWidget({ cities, alarms, theme: th }).catch(() => {});
     pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
   }, [cities, alarms, th.id]);
 
