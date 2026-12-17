@@ -1,0 +1,51 @@
+diff --git a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
+index f339d98..a06e283 100644
+--- a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
++++ b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
+@@ -16,7 +16,11 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+     }
+ 
+     let entries = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
+-    completion(entries.first ?? WidgetsTimelineEntry(date: Date(), name: name, props: WidgetsLayoutRegistry.initialProps(for: name), entryIndex: nil))
++      .sorted { $0.date < $1.date }
++    let current = entries.lastIndex(where: { $0.date <= Date() }) ?? 0
++    completion(entries.isEmpty
++      ? WidgetsTimelineEntry(date: Date(), name: name, props: WidgetsLayoutRegistry.initialProps(for: name), entryIndex: nil)
++      : entries[current])
+   }
+ 
+   public func getTimeline(
+@@ -29,12 +33,31 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+       fatalError("Could not get the app group identifier from Info.plist")
+     }
+ 
+-    let entries = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
++    // Pixel Alarm: WidgetKit заранее отрисовывает каждый полученный кадр,
++    // поэтому 720 поминутных кадров не укладывались в отведённое время и
++    // большие виджеты оставались заглушками. Отдаём окно от кадра,
++    // действующего сейчас, и просим перезагрузку, когда окно кончится:
++    // следующий вызов прочитает те же сохранённые кадры и отдаст следующее окно.
++    // См. https://github.com/expo/expo/issues/52855
++    let all = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
++      .sorted { $0.date < $1.date }
++    let start = all.lastIndex(where: { $0.date <= Date() }) ?? 0
++    let end = min(all.count, start + Self.windowSize)
++    var entries = Array(all[start..<end])
++    if entries.isEmpty {
++      // пустое расписание оставило бы заглушку навсегда
++      entries = [WidgetsTimelineEntry(date: Date(), name: name, props: WidgetsLayoutRegistry.initialProps(for: name), entryIndex: nil)]
++    }
++    // впереди ещё кадры — перезагрузиться в конце окна; иначе ждать приложения
++    let policy: TimelineReloadPolicy = end < all.count ? .atEnd : .never
+ 
+-    let timeline = Timeline<WidgetsTimelineEntry>(entries: entries, policy: .atEnd)
++    let timeline = Timeline<WidgetsTimelineEntry>(entries: entries, policy: policy)
+     completion(timeline)
+   }
+ 
++  /// Сколько кадров отдаём за раз: час поминутных часов.
++  static let windowSize = 60
++
+   public typealias Entry = WidgetsTimelineEntry
+ 
+   let name: String
