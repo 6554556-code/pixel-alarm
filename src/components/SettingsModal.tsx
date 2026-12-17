@@ -1,6 +1,6 @@
 // Экран настроек (за шестерёнкой): выбор темы.
 
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { fontOf, theme, useTheme } from '../theme';
 import { THEMES, ThemeId, useSettings } from '../settings';
 import { ClockFace } from './ClockFace';
@@ -9,6 +9,17 @@ import { PixelBox, PixelClockFace, PixelIcon } from './Pixel';
 import { GlamBubble } from './Glam';
 
 type Props = { visible: boolean; onClose: () => void };
+
+// Баннер нашего сервиса — своя картинка под каждую тему.
+// Метки в ссылке говорят сайту, откуда пришёл человек; ничего о самом
+// пользователе не передаём.
+const PROMO_URL =
+  'https://ebookee.app/?utm_source=pixel_alarm&utm_medium=app&utm_campaign=settings_banner';
+const PROMO_IMAGES = {
+  classic: require('../../assets/promo/ebookee_classic.jpg'),
+  pixel: require('../../assets/promo/ebookee_pixel.jpg'),
+  glam: require('../../assets/promo/ebookee_glam.jpg'),
+};
 
 // Мини-превью темы: циферблат в её стиле
 function ThemePreview({ id }: { id: ThemeId }) {
@@ -102,6 +113,19 @@ export function SettingsModal({ visible, onClose }: Props) {
             })}
           </View>
 
+          <Pressable
+            onPress={() => Linking.openURL(PROMO_URL).catch(() => {})}
+            accessibilityRole="link"
+            accessibilityLabel="Найди мастера рядом с домом — Ebookee.app"
+            style={({ pressed }) => [styles.promo, pressed && { opacity: 0.85 }]}
+          >
+            <Image
+              source={px ? PROMO_IMAGES.pixel : th.glam ? PROMO_IMAGES.glam : PROMO_IMAGES.classic}
+              style={styles.promoImage}
+              resizeMode="contain"
+            />
+          </Pressable>
+
           <Text style={[styles.credit, f(8)]}>Погода: Open-Meteo.com</Text>
         </ScrollView>
       </View>
@@ -162,5 +186,7 @@ const styles = StyleSheet.create({
   themeNameOn: { fontWeight: '700', color: theme.colors.accent },
 
 
-  credit: { textAlign: 'center', fontSize: 12, color: theme.colors.textMuted, marginTop: 32 },
+  promo: { marginTop: 24 },
+  promoImage: { width: '100%', aspectRatio: 1 },
+  credit: { textAlign: 'center', fontSize: 12, color: theme.colors.textMuted, marginTop: 16 },
 });
