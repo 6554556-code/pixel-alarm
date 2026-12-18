@@ -17,16 +17,13 @@
     "android": {
       "package": "app.ebookee.pixelalarm",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F1EBF9",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -36,14 +33,16 @@
       [
         "react-native-alarm-scheduler",
         {
-          "alarmKitUsageDescription": "Чтобы будильники звонили даже в беззвучном режиме."
+          "alarmKitUsageDescription": "Чтобы будильники звонили даже в беззвучном режиме.",
+          "addUseExactAlarmPermission": true
         }
       ],
       [
         "expo-audio",
         {
           "microphonePermission": false,
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-asset",

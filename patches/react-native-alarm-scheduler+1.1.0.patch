@@ -251,3 +251,96 @@ index 42a872f..e16cbaa 100644
  };
  
  /**
+diff --git a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
+index 4be2670..eab110f 100644
+--- a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
++++ b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
+@@ -62,6 +62,8 @@ class AndroidAlarmOptionsRecord : Record {
+   @Field var launchUri: String? = null
+   @Field var maxRingDurationSeconds: Double? = null
+   @Field var backupDelaySeconds: Double? = null
++  // Pixel Alarm: минуты повтора для кнопки «Повтор»
++  @Field var snoozeMinutes: Int? = null
+ }
+ 
+ class RingHoldOptionsRecord : Record {
+diff --git a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerOptions.kt b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerOptions.kt
+index 5fb0317..2d204d7 100644
+--- a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerOptions.kt
++++ b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerOptions.kt
+@@ -45,7 +45,9 @@ internal data class AlarmSchedulerOptions(
+   val fullScreenTarget: String,
+   val launchUri: String?,
+   val maxRingDurationSeconds: Double,
+-  val backupDelaySeconds: Double
++  val backupDelaySeconds: Double,
++  // Pixel Alarm: «Повтор» на экране звонка перевзводит будильник через столько минут; 0 — выкл.
++  val snoozeMinutes: Int = 0
+ ) {
+   fun toJson(): JSONObject = JSONObject()
+     .put("metadata", metadata)
+@@ -68,6 +70,7 @@ internal data class AlarmSchedulerOptions(
+     .put("launchUri", launchUri ?: JSONObject.NULL)
+     .put("maxRingDurationSeconds", maxRingDurationSeconds)
+     .put("backupDelaySeconds", backupDelaySeconds)
++    .put("snoozeMinutes", snoozeMinutes)
+ 
+   companion object {
+     const val DEFAULT_BACKUP_DELAY_SECONDS = 1.0
+@@ -110,7 +113,8 @@ internal data class AlarmSchedulerOptions(
+         fullScreenTarget = normalizeFullScreenTarget(android?.fullScreenTarget),
+         launchUri = firstNonBlank(android?.launchUri),
+         maxRingDurationSeconds = max(0.0, android?.maxRingDurationSeconds ?: DEFAULT_MAX_RING_DURATION_SECONDS),
+-        backupDelaySeconds = max(0.1, android?.backupDelaySeconds ?: DEFAULT_BACKUP_DELAY_SECONDS)
++        backupDelaySeconds = max(0.1, android?.backupDelaySeconds ?: DEFAULT_BACKUP_DELAY_SECONDS),
++        snoozeMinutes = max(0, android?.snoozeMinutes ?: 0)
+       )
+     }
+ 
+@@ -148,7 +152,8 @@ internal data class AlarmSchedulerOptions(
+           0.0,
+           json.optDouble("maxRingDurationSeconds", DEFAULT_MAX_RING_DURATION_SECONDS)
+         ),
+-        backupDelaySeconds = max(0.1, json.optDouble("backupDelaySeconds", DEFAULT_BACKUP_DELAY_SECONDS))
++        backupDelaySeconds = max(0.1, json.optDouble("backupDelaySeconds", DEFAULT_BACKUP_DELAY_SECONDS)),
++        snoozeMinutes = max(0, json.optInt("snoozeMinutes", 0))
+       )
+     }
+ 
+diff --git a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerRingService.kt b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerRingService.kt
+index cd98fb4..fedd89f 100644
+--- a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerRingService.kt
++++ b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerRingService.kt
+@@ -205,6 +205,22 @@ class AlarmSchedulerRingService : Service() {
+   private fun handleOpen(id: String?) {
+     val currentId = id ?: alarmId ?: return
+     val resolved = options ?: return
++    // Pixel Alarm: вторая кнопка — «Повтор». Перевзводим этот же будильник через N минут
++    // тем же механизмом, что и резервный звонок, и замолкаем — как на iOS.
++    if (resolved.snoozeMinutes > 0) {
++      val backup = AlarmSchedulerScheduler.scheduleBackup(this, currentId, resolved.snoozeMinutes * 60.0)
++      AlarmSchedulerStore.recordHandoff(
++        context = this,
++        alarmId = currentId,
++        action = "snooze",
++        details = mapOf(
++          "snoozed" to backup["scheduled"],
++          "scheduledFor" to backup["scheduledFor"]
++        )
++      )
++      stopRinging()
++      return
++    }
+     AlarmSchedulerStore.recordHandoff(
+       context = this,
+       alarmId = currentId,
+@@ -212,6 +228,9 @@ class AlarmSchedulerRingService : Service() {
+       details = mapOf("foregroundRequested" to true)
+     )
+     openApp(currentId, resolved)
++    // Pixel Alarm: без повтора кнопка просто открывает приложение. Наше приложение не вызывает
++    // completeNativeAlarmAsync(), поэтому звонок гасим сами, иначе он шёл бы до тайм-аута.
++    stopRinging()
+   }
+ 
+   // region hold

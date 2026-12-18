@@ -5,7 +5,7 @@
 // снимаем старый и, если он включён, ставим заново.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, PermissionsAndroid, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AlarmScheduler from 'react-native-alarm-scheduler';
 import { DEFAULT_MELODY, melodyFileUri } from './melodies';
@@ -85,10 +85,16 @@ const EXPIRE_GRACE_MS = 60_000;
 let permissionAsked = false;
 
 async function ensurePermission() {
-  const p = permissionAsked ? await AlarmScheduler.getPermissionsAsync() : await AlarmScheduler.requestPermissionsAsync();
+  const first = !permissionAsked;
+  const p = first ? await AlarmScheduler.requestPermissionsAsync() : await AlarmScheduler.getPermissionsAsync();
   permissionAsked = true;
+  // Android 13+: без уведомлений будильник не сможет выйти на экран блокировки.
+  // Спрашиваем один раз; отказ не блокирует — звук всё равно пойдёт.
+  if (first && Platform.OS === 'android' && Platform.Version >= 33) {
+    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => {});
+  }
   if (p.status !== 'authorized') {
-    throw new Error('Нет разрешения на будильники. Включи его в Настройках → Pixel Alarm.');
+    throw new Error('Нет разрешения на будильники. Включи его в Настройках → Будильник.');
   }
 }
 
@@ -104,6 +110,17 @@ async function unschedule(id: string) {
       // уже снят
     }
   }
+}
+
+// Свои настройки Android. Отдельной переменной, а не прямо в вызове: поля snoozeMinutes
+// нет в типах библиотеки — его добавляет наш патч (patches/react-native-alarm-scheduler+1.1.0.patch).
+function androidOptions(alarm: Alarm) {
+  const snooze = alarm.snooze ? alarm.snoozeMinutes : 0;
+  return {
+    alertBody: 'Будильник',
+    secondaryButtonTitle: snooze > 0 ? 'Повтор' : 'Открыть',
+    snoozeMinutes: snooze,
+  };
 }
 
 // Привести систему в соответствие с нашим будильником
@@ -124,6 +141,10 @@ async function sync(alarm: Alarm) {
       // Кнопка «Повтор» на экране звонка (наш нативный патч библиотеки, см. patches/)
       snoozeMinutes: alarm.snooze ? alarm.snoozeMinutes : 0,
     },
+    // Android берёт звук и «Стоп» из блока ios. Здесь — то, что у него своё.
+    // Вторая кнопка на Android есть всегда: с повтором — «Повтор», без него — «Открыть»
+    // (патч библиотеки в обоих случаях гасит звонок).
+    android: androidOptions(alarm),
   });
 }
 

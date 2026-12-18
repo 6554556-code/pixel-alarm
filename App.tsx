@@ -1,7 +1,7 @@
 // Главный экран «Часы и будильники»
 
 import { ReactNode, useEffect, useState } from 'react';
-import { AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { fontOf, theme, useTheme } from './src/theme';
@@ -16,7 +16,10 @@ import { Alarm, useAlarms } from './src/alarms';
 import { AlarmEditor } from './src/components/AlarmEditor';
 import { SettingsModal } from './src/components/SettingsModal';
 import { SettingsProvider } from './src/settings';
-import { pushCitiesWidget, pushHomeWidget } from './src/widgets/pushWidget';
+// Виджеты пока только для iPhone: они написаны на iOS-компонентах (@expo/ui/swift-ui).
+// На Android модуль не загружаем вовсе, чтобы его код не выполнялся.
+const widgets: typeof import('./src/widgets/pushWidget') | null =
+  Platform.OS === 'ios' ? require('./src/widgets/pushWidget') : null;
 
 // Текущее время, обновляется раз в секунду
 function useNow() {
@@ -77,9 +80,10 @@ function MainScreen() {
   // и каждый раз, когда приложение снова выходит на экран. Расписание пишется
   // на 12 часов вперёд, так что виджет живёт и без приложения.
   useEffect(() => {
+    if (!widgets) return;
     const push = () => {
-      pushHomeWidget({ cities, alarms, theme: th }).catch(() => {});
-      pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
+      widgets.pushHomeWidget({ cities, alarms, theme: th }).catch(() => {});
+      widgets.pushCitiesWidget({ cities, alarms, theme: th }).catch(() => {});
     };
     push();
     const sub = AppState.addEventListener('change', (state) => {
