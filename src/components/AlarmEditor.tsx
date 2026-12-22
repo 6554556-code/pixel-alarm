@@ -1,7 +1,7 @@
 // Экран «Новый будильник» / редактирование будильника (выезжает снизу).
 // Внутри две «страницы»: основная и выбор мелодии.
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { fontOf, theme, useTheme } from '../theme';
@@ -61,6 +61,8 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
   // Черновик: всё, что меняем на экране, до нажатия ✓
   const [draft, setDraft] = useState<Alarm>(() => newAlarm(7, 0));
   const [page, setPage] = useState<'main' | 'melody'>('main');
+  // Мелодия до входа на экран выбора: «‹» возвращает её, «✓» оставляет новую
+  const melodyBefore = useRef<string | null>(null);
   const th = useTheme();
   const px = th.pixel;
   const f = (size: number) => fontOf(th, size); // пиксельный шрифт нужного размера (в классике — ничего)
@@ -139,6 +141,19 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
   const toggleDay = (d: Weekday) =>
     set({ weekdays: draft.weekdays.includes(d) ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d].sort() });
 
+  // Экран выбора мелодии: «✓» оставляет выбранную, «‹» возвращает прежнюю
+  const confirmMelody = () => {
+    stopPreview();
+    melodyBefore.current = null;
+    setPage('main');
+  };
+  const cancelMelody = () => {
+    stopPreview();
+    if (melodyBefore.current) set({ melody: melodyBefore.current });
+    melodyBefore.current = null;
+    setPage('main');
+  };
+
   const save = () => {
     stopPreview();
     onSave({ ...draft, note: draft.note.trim(), enabled: true });
@@ -147,7 +162,7 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
   const inText = formatDuration(nextRing(draft.hour, draft.minute, draft.weekdays, now).getTime() - now.getTime());
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={page === 'melody' ? cancelMelody : close}>
       <View style={[styles.sheet, { backgroundColor: th.colors.background }]}>
         {th.glam && <Image source={require('../../assets/glam/background.jpg')} style={styles.bgImage} resizeMode="cover" />}
         {page === 'main' ? (
@@ -273,6 +288,7 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
                     // Если у будильника запись «мужская»/«женская» — открываем на ней
                     const v = getMelody(draft.melody).voice;
                     if (v !== 'any') setVoice(v);
+                    melodyBefore.current = draft.melody;
                     setPage('melody');
                   }}
                 >
@@ -364,10 +380,7 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
             <View style={styles.header}>
               {px ? (
                 <Pressable
-                  onPress={() => {
-                    stopPreview();
-                    setPage('main');
-                  }}
+                  onPress={cancelMelody}
                   hitSlop={8}
                 >
                   <PixelBox style={styles.pxHeaderBtn}>
@@ -376,10 +389,7 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
                 </Pressable>
               ) : th.glam ? (
                 <Pressable
-                  onPress={() => {
-                    stopPreview();
-                    setPage('main');
-                  }}
+                  onPress={cancelMelody}
                   hitSlop={8}
                 >
                   <GlamBubble style={styles.glamBtn} round>
@@ -389,10 +399,7 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
               ) : (
                 <Pressable
                   style={styles.circleBtn}
-                  onPress={() => {
-                    stopPreview();
-                    setPage('main');
-                  }}
+                  onPress={cancelMelody}
                   hitSlop={8}
                 >
                   <ChevronLeft />
@@ -401,7 +408,23 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
               <Text style={[styles.title, f(13.3)]} numberOfLines={1}>
                 Мелодии и голоса
               </Text>
-              <View style={{ width: 48 }} />
+              {px ? (
+                <Pressable onPress={confirmMelody} hitSlop={8}>
+                  <PixelBox style={styles.pxHeaderBtn} fill={theme.colors.accent} glow={theme.colors.accent}>
+                    <CheckIcon color="#FFFFFF" width={2.8} />
+                  </PixelBox>
+                </Pressable>
+              ) : th.glam ? (
+                <Pressable onPress={confirmMelody} hitSlop={8}>
+                  <GlamBubble style={styles.glamBtn} tint="accent" round>
+                    <CheckIcon color="#FFFFFF" width={2.4} />
+                  </GlamBubble>
+                </Pressable>
+              ) : (
+                <Pressable style={[styles.circleBtn, styles.circleBtnAccent]} onPress={confirmMelody} hitSlop={8}>
+                  <CheckIcon color="#FFFFFF" width={2.2} />
+                </Pressable>
+              )}
             </View>
 
             {/* М · Ж */}

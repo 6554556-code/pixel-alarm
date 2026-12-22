@@ -82,6 +82,31 @@ function withRingAt(a: Alarm): Alarm {
 // Сколько ждём после звонка, прежде чем погасить переключатель (вдруг человек ещё смахивает)
 const EXPIRE_GRACE_MS = 60_000;
 
+// Ждёт ли будильник своего «Повтора». Функцию добавляет наш патч библиотеки:
+// на iPhone она спрашивает систему, на Android — запомненное время повтора.
+async function snoozePending(a: Alarm): Promise<boolean> {
+  if (!a.snooze) return false;
+  try {
+    const mod = AlarmScheduler as unknown as { isSnoozePendingAsync?: (id: string) => Promise<boolean> };
+    return mod.isSnoozePendingAsync ? await mod.isSnoozePendingAsync(a.id) : false;
+  } catch {
+    return false;
+  }
+}
+
+// Какие однократные будильники уже отзвонили и пора гасить их переключатель.
+// Тех, что ждут «Повтора», не трогаем — как в «Часах» iPhone: пока повтор впереди,
+// переключатель включён, и выключить его — значит отменить повтор.
+async function rungIds(list: Alarm[]): Promise<Set<string>> {
+  const now = Date.now();
+  const due = list.filter((a) => a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now);
+  const pending = await Promise.all(due.map(snoozePending));
+  return new Set(due.filter((_, i) => !pending[i]).map((a) => a.id));
+}
+
+const switchOff = (list: Alarm[], ids: Set<string>): Alarm[] =>
+  list.map((a) => (ids.has(a.id) && a.enabled ? { ...a, enabled: false, ringAt: undefined } : a));
+
 let permissionAsked = false;
 
 async function ensurePermission() {
@@ -165,13 +190,12 @@ export function useAlarms() {
   // Загрузка при старте
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((saved) => {
+      .then(async (saved) => {
         if (saved) {
-          const now = Date.now();
+          const stored = JSON.parse(saved) as Alarm[];
           // Сразу гасим однократные, которые прозвенели, пока приложение было закрыто
-          const list: Alarm[] = (JSON.parse(saved) as Alarm[]).map((a) =>
-            a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now ? { ...a, enabled: false, ringAt: undefined } : a,
-          );
+          // (кроме ждущих «Повтора»)
+          const list = switchOff(stored, await rungIds(stored));
           alarmsRef.current = list;
           setAlarms(list);
         }
@@ -180,17 +204,26 @@ export function useAlarms() {
   }, []);
 
   // Однократные будильники, которые уже прозвенели, выключаем — как в «Часах» iPhone
-  const expireRung = useCallback(() => {
-    const now = Date.now();
-    const list = alarmsRef.current;
-    if (!list.some((a) => a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now)) return;
-    commit(list.map((a) => (a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now ? { ...a, enabled: false, ringAt: undefined } : a)));
+  const expireRung = useCallback(async () => {
+    const ids = await rungIds(alarmsRef.current);
+    if (ids.size === 0) return;
+    // список мог измениться, пока спрашивали систему, — гасим по свежему
+    const fresh = alarmsRef.current;
+    const still = new Set(
+      [...ids].filter((id) => {
+        const a = fresh.find((x) => x.id === id);
+        return a?.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= Date.now();
+      }),
+    );
+    if (still.size > 0) commit(switchOff(fresh, still));
   }, [commit]);
 
   // Проверяем при возврате в приложение и раз в 30 секунд, пока оно открыто
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && expireRung());
-    const id = setInterval(expireRung, 30_000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') expireRung().catch(() => {});
+    });
+    const id = setInterval(() => expireRung().catch(() => {}), 30_000);
     return () => {
       sub.remove();
       clearInterval(id);
