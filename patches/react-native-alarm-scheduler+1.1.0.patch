@@ -12,7 +12,7 @@ index 530806b..33a84d6 100644
  /**
   * Android-only alarm behaviour.
 diff --git a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
-index 4be2670..a747698 100644
+index 4be2670..0e8274a 100644
 --- a/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
 +++ b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerModule.kt
 @@ -62,6 +62,8 @@ class AndroidAlarmOptionsRecord : Record {
@@ -33,9 +33,9 @@ index 4be2670..a747698 100644
        AlarmSchedulerScheduler.cancel(requireContext(), id)
      }
  
-+    // Pixel Alarm patch: ждёт ли будильник своего «Повтора»
-+    AsyncFunction("isSnoozePendingAsync") { id: String ->
-+      AlarmSchedulerPixelSnooze.isPending(requireContext(), id)
++    // Pixel Alarm patch: когда прозвенит отложенный «Повтор» (мс с 1970), 0 — повтора нет
++    AsyncFunction("getSnoozeDueAsync") { id: String ->
++      AlarmSchedulerPixelSnooze.dueAt(requireContext(), id)
 +    }
 +
      AsyncFunction("getScheduledAlarmsAsync") {
@@ -86,10 +86,10 @@ index 5fb0317..2d204d7 100644
  
 diff --git a/b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerPixelSnooze.kt b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerPixelSnooze.kt
 new file mode 100644
-index 0000000..b63e47c
+index 0000000..8b3737f
 --- /dev/null
 +++ b/node_modules/react-native-alarm-scheduler/android/src/main/java/expo/modules/alarm/AlarmSchedulerPixelSnooze.kt
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +package expo.modules.alarm
 +
 +import android.content.Context
@@ -107,9 +107,10 @@ index 0000000..b63e47c
 +    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(alarmId, dueAt).apply()
 +  }
 +
-+  fun isPending(context: Context, alarmId: String): Boolean {
++  /** When the pending snooze rings, in ms since 1970; 0 if none is pending. */
++  fun dueAt(context: Context, alarmId: String): Double {
 +    val dueAt = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(alarmId, 0L)
-+    return dueAt > 0L && System.currentTimeMillis() < dueAt + GRACE_MS
++    return if (dueAt > 0L && System.currentTimeMillis() < dueAt + GRACE_MS) dueAt.toDouble() else 0.0
 +  }
 +
 +  fun forget(context: Context, alarmId: String) {
@@ -213,16 +214,16 @@ index 4ac959a..0b6041b 100644
        id: alarmID,
        configuration: AlarmManager.AlarmConfiguration.alarm(
 diff --git a/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerModule.swift b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerModule.swift
-index 7a47937..4e5d384 100644
+index 7a47937..b74a092 100644
 --- a/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerModule.swift
 +++ b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerModule.swift
 @@ -57,6 +57,11 @@ public class AlarmSchedulerModule: Module {
        return self.visibleScheduledAlarms()
      }
  
-+    // Pixel Alarm patch: ждёт ли будильник своего «Повтора»
-+    AsyncFunction("isSnoozePendingAsync") { (alarmId: String) -> Bool in
-+      return alarmSchedulerIsSnoozePending(baseId: alarmId)
++    // Pixel Alarm patch: когда прозвенит отложенный «Повтор» (мс с 1970), 0 — повтора нет
++    AsyncFunction("getSnoozeDueAsync") { (alarmId: String) -> Double in
++      return alarmSchedulerSnoozeDue(baseId: alarmId)
 +    }
 +
      AsyncFunction("getCurrentAlarmContextAsync") { () -> [String: Any]? in
@@ -230,10 +231,10 @@ index 7a47937..4e5d384 100644
      }
 diff --git a/b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerSnooze.swift b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerSnooze.swift
 new file mode 100644
-index 0000000..83d4208
+index 0000000..da15ffd
 --- /dev/null
 +++ b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerSnooze.swift
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,179 @@
 +import Foundation
 +
 +#if canImport(AlarmKit)
@@ -357,6 +358,8 @@ index 0000000..83d4208
 +    try? AlarmManager.shared.cancel(id: snoozeId)
 +
 +    let fireDate = Date().addingTimeInterval(max(60, seconds))
++    // Pixel Alarm patch: remember when the snooze rings, so the app can show the countdown
++    UserDefaults.standard.set(fireDate.timeIntervalSince1970 * 1000, forKey: alarmSchedulerSnoozeDueKey(baseId))
 +    _ = try? await AlarmManager.shared.schedule(
 +      id: snoozeId,
 +      configuration: AlarmManager.AlarmConfiguration.alarm(
@@ -384,23 +387,33 @@ index 0000000..83d4208
 +  }
 +}
 +
-+/// Pixel Alarm patch: is a snooze of this alarm still pending (scheduled or ringing)?
-+/// The app keeps a one-shot alarm's switch on while this is true, like the Clock app.
-+func alarmSchedulerIsSnoozePending(baseId: String) -> Bool {
++/// Pixel Alarm patch: when the pending snooze of this alarm rings, in ms since 1970; 0 if none.
++/// A snooze counts as pending while its AlarmKit alarm exists (scheduled or ringing).
++/// The app keeps a one-shot alarm's switch on meanwhile and counts down to it, like the Clock app.
++func alarmSchedulerSnoozeDue(baseId: String) -> Double {
 +  if #available(iOS 26.0, *) {
 +    guard let snoozeId = UUID(uuidString: alarmSchedulerSnoozeId(for: baseId)) else {
-+      return false
++      return 0
 +    }
 +    let alarms = (try? AlarmManager.shared.alarms) ?? []
-+    return alarms.contains { $0.id == snoozeId }
++    guard alarms.contains(where: { $0.id == snoozeId }) else {
++      return 0
++    }
++    // Pending but time unknown (should not happen): 1 still means «pending».
++    let due = UserDefaults.standard.double(forKey: alarmSchedulerSnoozeDueKey(baseId))
++    return due > 0 ? due : 1
 +  }
-+  return false
++  return 0
 +}
 +#else
-+func alarmSchedulerIsSnoozePending(baseId: String) -> Bool {
-+  false
++func alarmSchedulerSnoozeDue(baseId: String) -> Double {
++  0
 +}
 +#endif
++
++func alarmSchedulerSnoozeDueKey(_ baseId: String) -> String {
++  "pixelAlarm.snoozeDue." + baseId.lowercased()
++}
 diff --git a/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerTypes.swift b/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerTypes.swift
 index 2e522b0..bdf1da7 100644
 --- a/node_modules/react-native-alarm-scheduler/ios/AlarmScheduler/AlarmSchedulerTypes.swift
@@ -428,15 +441,15 @@ index 42a872f..e16cbaa 100644
  
  /**
 diff --git a/node_modules/react-native-alarm-scheduler/src/AlarmSchedulerModule.ts b/node_modules/react-native-alarm-scheduler/src/AlarmSchedulerModule.ts
-index ae090a4..c000eb2 100644
+index ae090a4..45d4efa 100644
 --- a/node_modules/react-native-alarm-scheduler/src/AlarmSchedulerModule.ts
 +++ b/node_modules/react-native-alarm-scheduler/src/AlarmSchedulerModule.ts
 @@ -24,6 +24,8 @@ declare class AlarmSchedulerModule extends NativeModule<AlarmSchedulerModuleEven
    scheduleAlarmAsync(alarm: AlarmScheduleInput): Promise<ScheduledAlarm>;
    cancelAlarmAsync(id: string): Promise<boolean>;
    getScheduledAlarmsAsync(): Promise<ScheduledAlarm[]>;
-+  /** Pixel Alarm patch: is a snooze of this alarm still pending. */
-+  isSnoozePendingAsync(alarmId: string): Promise<boolean>;
++  /** Pixel Alarm patch: when the pending snooze rings (ms since 1970), 0 if none. */
++  getSnoozeDueAsync(alarmId: string): Promise<number>;
    getCurrentAlarmContextAsync(): Promise<AlarmContext | null>;
    getPendingAlarmActionsAsync(): Promise<AlarmAction[]>;
    clearPendingAlarmActionsAsync(ids?: string[]): Promise<void>;

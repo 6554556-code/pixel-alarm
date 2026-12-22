@@ -11,12 +11,13 @@ import Svg, { Path } from 'react-native-svg';
 import { fontOf, theme, useTheme } from '../theme';
 import { PixelBox, PixelSwitch } from './Pixel';
 import { GlamBar, GlamBubble, GlamSwitch } from './Glam';
-import { Alarm, formatAlarmTime, formatRepeat } from '../alarms';
+import { Alarm, formatAlarmTime, formatRepeat, nextRingTime, SnoozeDue } from '../alarms';
 import { getMelody } from '../melodies';
-import { formatCountdownShort, nextRing } from '../time';
+import { formatCountdownShort } from '../time';
 
 type Props = {
   alarms: Alarm[];
+  snoozeDue?: SnoozeDue; // когда прозвенят отложенные «Повторы»
   onAdd: () => void;
   onEdit: (alarm: Alarm) => void;
   onToggle: (id: string) => void;
@@ -42,7 +43,7 @@ function TrashIcon({ color = '#FFFFFF', size = 16 }: { color?: string; size?: nu
   );
 }
 
-export function AlarmCard({ alarms, onAdd, onEdit, onToggle, onDelete }: Props) {
+export function AlarmCard({ alarms, snoozeDue = {}, onAdd, onEdit, onToggle, onDelete }: Props) {
   // null — обычный режим; Set — режим удаления, внутри id помеченных на удаление
   const [marked, setMarked] = useState<Set<string> | null>(null);
   const deleting = marked !== null;
@@ -152,7 +153,7 @@ export function AlarmCard({ alarms, onAdd, onEdit, onToggle, onDelete }: Props) 
               {!!a.note && <Text style={[styles.note, fontOf(th, 10.7), isMarked && styles.textMarked]}>{a.note}</Text>}
               <Text style={[styles.melody, fontOf(th, 8)]}>
                 {formatRepeat(a.weekdays)} · {getMelody(a.melody).name}
-                {a.enabled && ` · через ${formatCountdownShort(nextRing(a.hour, a.minute, a.weekdays).getTime() - Date.now())}`}
+                {a.enabled && ` · через ${formatCountdownShort(nextRingTime(a, snoozeDue) - Date.now())}`}
               </Text>
             </View>
 

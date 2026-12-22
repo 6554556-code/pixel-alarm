@@ -8,12 +8,12 @@ import { fontOf, theme, useTheme } from '../theme';
 import { PixelBox, PixelIcon, PixelRadio, PixelSwitch } from './Pixel';
 import { PixelTimePicker } from './PixelTimePicker';
 import { GlamBubble, GlamSwitch } from './Glam';
-import { Alarm, Weekday, newAlarm } from '../alarms';
+import { Alarm, Weekday, newAlarm, nextRingTime } from '../alarms';
 import { CATEGORIES, CategoryId, Voice, getMelody, melodiesIn } from '../melodies';
 import { SegmentedSwitch } from './SegmentedSwitch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CategoryIcon } from './CategoryIcon';
-import { formatDuration, nextRing } from '../time';
+import { formatDuration } from '../time';
 import { WHEEL_ITEM_H, WHEEL_VISIBLE, WheelPicker } from './WheelPicker';
 import { Slider } from './Slider';
 import {
@@ -32,6 +32,7 @@ import {
 type Props = {
   visible: boolean;
   alarm: Alarm | null; // null = новый будильник
+  snoozeAt?: number; // когда прозвенит отложенный «Повтор» этого будильника, если ждёт
   onSave: (alarm: Alarm) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
@@ -57,7 +58,7 @@ function SettingsCard({ pixel, children }: { pixel: boolean; children: ReactNode
   return <View style={[styles.card, styles.cardLayout]}>{children}</View>;
 }
 
-export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props) {
+export function AlarmEditor({ visible, alarm, snoozeAt, onSave, onDelete, onClose }: Props) {
   // Черновик: всё, что меняем на экране, до нажатия ✓
   const [draft, setDraft] = useState<Alarm>(() => newAlarm(7, 0));
   const [page, setPage] = useState<'main' | 'melody'>('main');
@@ -156,10 +157,27 @@ export function AlarmEditor({ visible, alarm, onSave, onDelete, onClose }: Props
 
   const save = () => {
     stopPreview();
-    onSave({ ...draft, note: draft.note.trim(), enabled: true });
+    const result = { ...draft, note: draft.note.trim(), enabled: true };
+    // Ничего не поменяли — просто закрываем: сохранение пересинхронизирует будильник
+    // с системой и сняло бы ждущий «Повтор»
+    if (alarm && JSON.stringify(result) === JSON.stringify(alarm)) {
+      onClose();
+      return;
+    }
+    onSave(result);
   };
 
-  const inText = formatDuration(nextRing(draft.hour, draft.minute, draft.weekdays, now).getTime() - now.getTime());
+  // Пока время и дни как у сохранённого будильника, учитываем ждущий «Повтор»:
+  // отложенный будильник на 04:50 в 04:51 — это «через 9 мин», а не «через 23 ч 59 мин».
+  // Поменяли время — повтор при сохранении снимется, и считаем по новому.
+  const sameTime =
+    !!alarm &&
+    alarm.enabled &&
+    alarm.hour === draft.hour &&
+    alarm.minute === draft.minute &&
+    alarm.weekdays.join() === draft.weekdays.join();
+  const ringAt = nextRingTime(draft, sameTime && snoozeAt ? { [draft.id]: snoozeAt } : {}, now.getTime());
+  const inText = formatDuration(ringAt - now.getTime());
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={page === 'melody' ? cancelMelody : close}>

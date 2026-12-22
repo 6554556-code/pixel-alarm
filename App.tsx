@@ -74,7 +74,7 @@ function MainScreen() {
   const { cities, addCity, removeCity } = useCities();
   const [searchOpen, setSearchOpen] = useState(false);
   const [cityToRemove, setCityToRemove] = useState<City | null>(null);
-  const { alarms, addAlarm, updateAlarm, toggleAlarm, removeAlarms } = useAlarms();
+  const { alarms, snoozeDue, addAlarm, updateAlarm, toggleAlarm, removeAlarms } = useAlarms();
 
   // Кормим виджеты: при запуске, при любом изменении города, будильников или темы
   // и каждый раз, когда приложение снова выходит на экран. Расписание пишется
@@ -170,6 +170,7 @@ function MainScreen() {
       <ScrollView style={styles.alarmsScroll} contentContainerStyle={styles.alarmsContent}>
         <AlarmCard
           alarms={alarms}
+          snoozeDue={snoozeDue}
           onAdd={openNewAlarm}
           onEdit={openEditAlarm}
           onToggle={toggleAlarm}
@@ -184,6 +185,7 @@ function MainScreen() {
       <AlarmEditor
         visible={editorOpen}
         alarm={editing}
+        snoozeAt={editing ? snoozeDue[editing.id] : undefined}
         onSave={saveAlarm}
         onDelete={deleteAlarm}
         onClose={() => setEditorOpen(false)}

@@ -82,26 +82,50 @@ function withRingAt(a: Alarm): Alarm {
 // Сколько ждём после звонка, прежде чем погасить переключатель (вдруг человек ещё смахивает)
 const EXPIRE_GRACE_MS = 60_000;
 
-// Ждёт ли будильник своего «Повтора». Функцию добавляет наш патч библиотеки:
-// на iPhone она спрашивает систему, на Android — запомненное время повтора.
-async function snoozePending(a: Alarm): Promise<boolean> {
-  if (!a.snooze) return false;
+// Когда прозвенит отложенный «Повтор» будильника (мс), 0 — повтора нет.
+// Функцию добавляет наш патч библиотеки: на iPhone время запоминается при нажатии
+// «Повтора» и отдаётся, пока повтор стоит в системе; на Android — так же, по времени.
+async function snoozeDueOf(a: Alarm): Promise<number> {
+  if (!a.enabled || !a.snooze) return 0;
   try {
-    const mod = AlarmScheduler as unknown as { isSnoozePendingAsync?: (id: string) => Promise<boolean> };
-    return mod.isSnoozePendingAsync ? await mod.isSnoozePendingAsync(a.id) : false;
+    const mod = AlarmScheduler as unknown as { getSnoozeDueAsync?: (id: string) => Promise<number> };
+    return mod.getSnoozeDueAsync ? await mod.getSnoozeDueAsync(a.id) : 0;
   } catch {
-    return false;
+    return 0;
   }
+}
+
+export type SnoozeDue = Record<string, number>;
+
+/** Повторы всех включённых будильников с «Повтором». */
+async function snoozeDues(list: Alarm[]): Promise<SnoozeDue> {
+  const dues = await Promise.all(list.map(snoozeDueOf));
+  const out: SnoozeDue = {};
+  list.forEach((a, i) => {
+    if (dues[i] > 0) out[a.id] = dues[i];
+  });
+  return out;
+}
+
+/**
+ * Когда будильник зазвонит на самом деле: ближайшее из обычного звонка и ждущего
+ * «Повтора». Без этого отложенный будильник на 04:50 в 04:51 показывал «через 23 ч 59 мин».
+ * Повтор с неизвестным временем (1) не учитываем.
+ */
+export function nextRingTime(a: Pick<Alarm, 'id' | 'hour' | 'minute' | 'weekdays'>, snooze: SnoozeDue, now = Date.now()): number {
+  const regular = nextRing(a.hour, a.minute, a.weekdays, new Date(now)).getTime();
+  const due = snooze[a.id] ?? 0;
+  return due > now ? Math.min(due, regular) : regular;
 }
 
 // Какие однократные будильники уже отзвонили и пора гасить их переключатель.
 // Тех, что ждут «Повтора», не трогаем — как в «Часах» iPhone: пока повтор впереди,
 // переключатель включён, и выключить его — значит отменить повтор.
-async function rungIds(list: Alarm[]): Promise<Set<string>> {
+function rungIds(list: Alarm[], snooze: SnoozeDue): Set<string> {
   const now = Date.now();
-  const due = list.filter((a) => a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now);
-  const pending = await Promise.all(due.map(snoozePending));
-  return new Set(due.filter((_, i) => !pending[i]).map((a) => a.id));
+  return new Set(
+    list.filter((a) => a.enabled && a.ringAt && a.ringAt + EXPIRE_GRACE_MS <= now && !snooze[a.id]).map((a) => a.id),
+  );
 }
 
 const switchOff = (list: Alarm[], ids: Set<string>): Alarm[] =>
@@ -178,6 +202,17 @@ async function sync(alarm: Alarm) {
 export function useAlarms() {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const alarmsRef = useRef<Alarm[]>([]); // всегда свежий список для async-функций
+  // Когда прозвенят отложенные «Повторы» — для «через …» и переключателей
+  const [snoozeDue, setSnoozeDue] = useState<SnoozeDue>({});
+  // Любая правка будильника пересинхронизирует его с системой, а это снимает и повтор
+  const dropSnooze = useCallback((ids: string[]) => {
+    setSnoozeDue((d) => {
+      if (!ids.some((id) => id in d)) return d;
+      const next = { ...d };
+      ids.forEach((id) => delete next[id]);
+      return next;
+    });
+  }, []);
 
   const commit = useCallback((list: Alarm[]) => {
     // Всегда по времени: от раннего к позднему
@@ -195,9 +230,11 @@ export function useAlarms() {
           const stored = JSON.parse(saved) as Alarm[];
           // Сразу гасим однократные, которые прозвенели, пока приложение было закрыто
           // (кроме ждущих «Повтора»)
-          const list = switchOff(stored, await rungIds(stored));
+          const dues = await snoozeDues(stored);
+          const list = switchOff(stored, rungIds(stored, dues));
           alarmsRef.current = list;
           setAlarms(list);
+          setSnoozeDue(dues);
         }
       })
       .catch(() => {});
@@ -205,7 +242,9 @@ export function useAlarms() {
 
   // Однократные будильники, которые уже прозвенели, выключаем — как в «Часах» iPhone
   const expireRung = useCallback(async () => {
-    const ids = await rungIds(alarmsRef.current);
+    const dues = await snoozeDues(alarmsRef.current);
+    setSnoozeDue(dues);
+    const ids = rungIds(alarmsRef.current, dues);
     if (ids.size === 0) return;
     // список мог измениться, пока спрашивали систему, — гасим по свежему
     const fresh = alarmsRef.current;
@@ -258,9 +297,10 @@ export function useAlarms() {
       let updated: Alarm | undefined;
       const next = alarmsRef.current.map((a) => (a.id === id ? (updated = withRingAt({ ...a, ...patch })) : a));
       commit(next);
+      dropSnooze([id]);
       if (updated) syncWithReport(updated);
     },
-    [commit, syncWithReport],
+    [commit, syncWithReport, dropSnooze],
   );
 
   const toggleAlarm = useCallback(
@@ -275,10 +315,11 @@ export function useAlarms() {
     (ids: string[]) => {
       const drop = new Set(ids);
       commit(alarmsRef.current.filter((a) => !drop.has(a.id)));
+      dropSnooze(ids);
       ids.forEach(unschedule);
     },
-    [commit],
+    [commit, dropSnooze],
   );
 
-  return { alarms, addAlarm, updateAlarm, toggleAlarm, removeAlarms };
+  return { alarms, snoozeDue, addAlarm, updateAlarm, toggleAlarm, removeAlarms };
 }
